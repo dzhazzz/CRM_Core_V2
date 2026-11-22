@@ -106,7 +106,7 @@ MVP 1.0 — первая версия CRM_Core_V2, пригодная для п�
 | Reverse Proxy | Собственный Caddy или существующий Reverse Proxy |
 | Постоянные данные | PostgreSQL в Docker Volume; конфигурация и клиентские расширения вне заменяемого образа |
 | Запуск контейнеров | `restart: "no"`; после перезагрузки сервера запуск вручную |
-| Права контейнеров | Процессы от `root` без `privileged: true` и host namespaces |
+| Пользователи процессов контейнеров | CRM Application — `root`; PostgreSQL — `postgres`; Redis — `redis`; Caddy — штатная модель официального образа; без `privileged: true` и host namespaces (ADR-0004) |
 | Docker Engine | Ни один контейнер CRM не получает Docker Socket или Docker Engine API |
 | Системные миграции | Версионированы, применяются администратором вручную отдельной явной процедурой; не запускаются при обычном старте приложения |
 

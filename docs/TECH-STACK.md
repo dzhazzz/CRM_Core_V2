@@ -99,7 +99,7 @@ Docker Engine и Docker Compose Plugin используются **админис
 - Конфигурация установки, секреты, пользовательские данные и клиентские расширения отделены от заменяемого образа CRM Application.
 - Для постоянных контейнеров действует `restart: "no"`; после перезагрузки сервера CRM запускает администратор вручную.
 - Ни один контейнер CRM не получает Docker Socket или Docker Engine API; Docker Socket Proxy не используется.
-- Процессы в контейнерах MVP работают от `root`, но `privileged: true` и host namespaces запрещены.
+- Пользователи процессов задаются отдельно для каждого сервиса согласно ADR-0004: CRM Application — `root`; основной сервер PostgreSQL — `postgres`; `redis-server` — `redis`; Caddy использует штатную модель официального образа. `privileged: true` и host namespaces запрещены.
 - Контейнеры Frontend, Backend, Workers и Scheduler отдельно друг от друга в MVP не развёртываются.
 
 Установка, запуск, остановка и пересоздание ресурсов выполняются администратором через Docker CLI/Compose. **Автоматизированный установщик не разрабатывается.** Детали определяют ADR-0004, ADR-0005, ADR-0007 и `docs/INSTALLATION.md`.
