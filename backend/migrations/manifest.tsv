@@ -1,3 +1,4 @@
 format	1
-last_id	000000
+last_id	000001
 000000	000000__prepare_migration_history.sql	f813c7c7b8a2435a29a83dae8ebef6301bde54101cfbcbc8fe3879784ff00b47
+000001	000001__initial_setup_schema.sql	dd69c626a35951b718033ce2c518b05ae52a63691a04af883badc01288220ccd
