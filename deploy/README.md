@@ -49,10 +49,10 @@ docker compose --env-file .env -f compose.yaml -f compose.external-proxy.yaml co
    ```sh
    docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml exec postgres grep -E '^(Uid|Gid):' /proc/1/status
    docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml exec redis grep -E '^(Uid|Gid):' /proc/1/status
-   docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml exec postgres psql -h 127.0.0.1 -U postgres -d crm_core -W -c 'SELECT 1;'
+   docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml exec --user postgres postgres psql -h postgres -p 5432 -U postgres -d crm_core -W -c 'SELECT 1;'
    docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml exec redis redis-cli --user имя_оператора --askpass PING
    ```
-3. Подготовьте роль `crm_app` по [инструкции по секретам](secrets/README.md). Если для версии CRM требуются системные миграции, примените их отдельной ручной процедурой и проверьте результат. Штатная инициализация PostgreSQL создаёт базу, а миграции выполняются отдельно от её запуска.
+3. Подготовьте роль `crm_app` по [инструкции по секретам](secrets/README.md). По [инструкции по миграциям](../docs/POSTGRESQL-MIGRATIONS.md) выполните первоначальный bootstrap, установите пароль `crm_migrator`, проверьте и примените миграции из отдельного комплекта релиза. Повторно проверьте результат до запуска CRM Application.
 4. Запустите приложение, а затем Caddy в режиме A:
 
    ```sh
