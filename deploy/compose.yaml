@@ -1,0 +1,74 @@
+name: crm-core
+
+x-resource-labels: &resource-labels
+  io.github.dzhazzz.crm-core.product: crm-core-v2
+  io.github.dzhazzz.crm-core.installation-id: "${CRM_INSTALLATION_ID:?Set CRM_INSTALLATION_ID to a UUIDv4}"
+
+services:
+  app:
+    image: "${CRM_APP_IMAGE:?Set CRM_APP_IMAGE to a fixed image tag}"
+    platform: linux/amd64
+    user: root
+    restart: "no"
+    stop_grace_period: 10s
+    networks:
+      data:
+        gw_priority: 0
+      edge:
+        gw_priority: 1
+    labels: *resource-labels
+
+  postgres:
+    image: postgres:17.12-bookworm
+    platform: linux/amd64
+    restart: "no"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: "${POSTGRES_DB:-crm_core}"
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres-bootstrap-password
+    secrets:
+      - postgres-bootstrap-password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - data
+    labels: *resource-labels
+
+  redis:
+    image: redis:7.2.17-bookworm
+    platform: linux/amd64
+    restart: "no"
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    secrets:
+      - redis-acl
+    volumes:
+      - type: bind
+        source: ./config/redis.conf
+        target: /usr/local/etc/redis/redis.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: tmpfs
+        target: /data
+    networks:
+      - data
+    labels: *resource-labels
+
+networks:
+  data:
+    driver: bridge
+    internal: true
+    labels: *resource-labels
+  edge:
+    driver: bridge
+    labels: *resource-labels
+
+volumes:
+  postgres-data:
+    labels: *resource-labels
+
+secrets:
+  postgres-bootstrap-password:
+    file: "${POSTGRES_BOOTSTRAP_PASSWORD_FILE:-./secrets/postgres-bootstrap-password}"
+  redis-acl:
+    file: "${REDIS_ACL_FILE:-./secrets/redis.acl}"

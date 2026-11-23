@@ -1,0 +1,4 @@
+services:
+  app:
+    ports:
+      - "127.0.0.1:${CRM_HOST_PORT:-3000}:3000/tcp"
