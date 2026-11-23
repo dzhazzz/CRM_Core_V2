@@ -11,6 +11,28 @@ services:
     user: root
     restart: "no"
     stop_grace_period: 10s
+    environment:
+      CRM_PG_HOST: postgres
+      CRM_PG_PORT: "5432"
+      CRM_PG_DATABASE: "${POSTGRES_DB:-crm_core}"
+      CRM_PG_USER: "${CRM_PG_USER:-crm_app}"
+      CRM_PG_PASSWORD_FILE: /run/secrets/crm-postgres-password
+      CRM_PG_POOL_MAX: "${CRM_PG_POOL_MAX:-5}"
+      CRM_PG_CONNECTION_TIMEOUT_MS: "${CRM_PG_CONNECTION_TIMEOUT_MS:-2000}"
+      CRM_PG_IDLE_TIMEOUT_MS: "${CRM_PG_IDLE_TIMEOUT_MS:-30000}"
+      CRM_PG_STATEMENT_TIMEOUT_MS: "${CRM_PG_STATEMENT_TIMEOUT_MS:-3000}"
+      CRM_PG_QUERY_TIMEOUT_MS: "${CRM_PG_QUERY_TIMEOUT_MS:-4000}"
+      CRM_PG_STARTUP_TIMEOUT_MS: "${CRM_PG_STARTUP_TIMEOUT_MS:-8000}"
+      CRM_REDIS_HOST: redis
+      CRM_REDIS_PORT: "6379"
+      CRM_REDIS_USER: "${CRM_REDIS_USER:-crm-app}"
+      CRM_REDIS_PASSWORD_FILE: /run/secrets/crm-redis-password
+      CRM_REDIS_CONNECT_TIMEOUT_MS: "${CRM_REDIS_CONNECT_TIMEOUT_MS:-2000}"
+      CRM_REDIS_COMMAND_TIMEOUT_MS: "${CRM_REDIS_COMMAND_TIMEOUT_MS:-1000}"
+      CRM_REDIS_RECONNECT_MAX_DELAY_MS: "${CRM_REDIS_RECONNECT_MAX_DELAY_MS:-2000}"
+    secrets:
+      - crm-postgres-password
+      - crm-redis-password
     networks:
       data:
         gw_priority: 0
@@ -68,6 +90,10 @@ volumes:
     labels: *resource-labels
 
 secrets:
+  crm-postgres-password:
+    file: "${CRM_PG_SECRET_SOURCE:-./secrets/crm-postgres-password}"
+  crm-redis-password:
+    file: "${CRM_REDIS_SECRET_SOURCE:-./secrets/crm-redis-password}"
   postgres-bootstrap-password:
     file: "${POSTGRES_BOOTSTRAP_PASSWORD_FILE:-./secrets/postgres-bootstrap-password}"
   redis-acl:

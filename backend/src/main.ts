@@ -1,13 +1,37 @@
 import 'reflect-metadata';
 import { Logger, ShutdownSignal } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
+import { ConfigurationError } from './config/configuration.js';
+import { DatabaseFailure, DatabaseService } from './database/database.service.js';
+import { RedisService } from './redis/redis.service.js';
+import { HttpShutdownService } from './http-shutdown.service.js';
 
+const logger = new Logger('Bootstrap');
+let app: INestApplication | undefined;
+let shutdown: HttpShutdownService | undefined;
 try {
-  const app = await NestFactory.create(AppModule, { abortOnError: false });
+  app = await NestFactory.create(AppModule, { abortOnError: false });
+  const httpShutdown: HttpShutdownService = app.get(HttpShutdownService);
+  shutdown = httpShutdown;
+  httpShutdown.attach(app.getHttpServer());
   app.enableShutdownHooks([ShutdownSignal.SIGTERM], { useProcessExit: true });
-  await app.listen(3000, '0.0.0.0');
+  await app.init();
+  await app.get(DatabaseService).verifyStartup();
+  if (!httpShutdown.stopping) {
+    await app.listen(3000, '0.0.0.0');
+    app.get(RedisService).start();
+    logger.log('HTTP server listening on port 3000');
+  }
 } catch (error) {
-  new Logger('Bootstrap').error(error);
-  process.exitCode = 1;
+  if (!shutdown?.stopping) {
+    logger.error(error instanceof ConfigurationError || error instanceof DatabaseFailure ? error.message : 'Application startup failed');
+    try {
+      await app?.close();
+    } catch {
+      logger.error('Application cleanup failed');
+    }
+    process.exit(1);
+  }
 }
