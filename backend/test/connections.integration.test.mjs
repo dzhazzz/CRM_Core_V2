@@ -12,6 +12,7 @@ import { DatabaseFailure, DatabaseService } from '../../dist/backend/database/da
 import { HttpShutdownService } from '../../dist/backend/http-shutdown.service.js';
 import { RedisService, RedisUnavailable } from '../../dist/backend/redis/redis.service.js';
 
+// The isolated PostgreSQL fixture must have 000000 and 000001 applied manually.
 const enabled = process.env.CRM_TEST_CONNECTIONS === '1';
 const options = { skip: !enabled, timeout: 15000 };
 

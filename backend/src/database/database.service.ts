@@ -10,7 +10,16 @@ export interface QueryExecutor {
 }
 
 type Failure = 'unavailable' | 'query_failed' | 'commit_unknown' | 'startup_timeout' |
-  'startup_authentication' | 'startup_database_missing' | 'startup_rejected' | 'shutdown_timeout';
+  'startup_authentication' | 'startup_database_missing' | 'startup_rejected' |
+  'startup_schema_unavailable' | 'startup_schema_incompatible' |
+  'startup_installation_invalid' | 'startup_schema_check_failed' | 'shutdown_timeout';
+
+const REQUIRED_SCHEMA_VERSION = 1;
+
+function isUuid(value: unknown): boolean {
+  return typeof value === 'string' && value.length === 36 &&
+    /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
+}
 
 export class DatabaseFailure extends Error {
   constructor(readonly reason: Failure) {
@@ -60,6 +69,7 @@ export class DatabaseService implements QueryExecutor {
       await withSignal(this.probeUntilConnected(signal), signal);
     } catch (error) {
       if (signal.aborted) throw new DatabaseFailure('startup_timeout');
+      if (error instanceof DatabaseFailure) throw error;
       const code = errorCode(error);
       if (code.startsWith('28')) throw new DatabaseFailure('startup_authentication');
       if (code === '3D000') throw new DatabaseFailure('startup_database_missing');
@@ -77,6 +87,7 @@ export class DatabaseService implements QueryExecutor {
         try {
           signal.throwIfAborted();
           await client.query('SELECT 1');
+          await this.verifySchema(client, signal);
           return;
         } catch (error) {
           destroy = isTemporary(error);
@@ -91,6 +102,39 @@ export class DatabaseService implements QueryExecutor {
       }
     }
     signal.throwIfAborted();
+  }
+
+  private async verifySchema(client: PoolClient, signal: AbortSignal): Promise<void> {
+    try {
+      signal.throwIfAborted();
+      const version = await client.query<{ version: unknown }>('SELECT version FROM crm.schema_version');
+      if (version.rows.length !== 1 || version.rows[0]?.version !== REQUIRED_SCHEMA_VERSION) {
+        throw new DatabaseFailure('startup_schema_incompatible');
+      }
+
+      signal.throwIfAborted();
+      const state = await client.query<{
+        id: unknown;
+        first_admin_user_id: unknown;
+        company_id: unknown;
+        completed_at: unknown;
+      }>('SELECT id, first_admin_user_id, company_id, completed_at FROM crm.installation_state WHERE id = 1');
+      const row = state.rows[0];
+      if (state.rows.length !== 1 || row?.id !== 1) {
+        throw new DatabaseFailure('startup_installation_invalid');
+      }
+      const { first_admin_user_id: adminId, company_id: companyId, completed_at: completedAt } = row;
+      const unfinished = adminId === null && companyId === null && completedAt === null;
+      const finished = isUuid(adminId) && isUuid(companyId) &&
+        completedAt instanceof Date && Number.isFinite(completedAt.getTime());
+      if (!unfinished && !finished) throw new DatabaseFailure('startup_installation_invalid');
+    } catch (error) {
+      if (signal.aborted || error instanceof DatabaseFailure || isTemporary(error)) throw error;
+      if (['3F000', '42P01', '42501'].includes(errorCode(error))) {
+        throw new DatabaseFailure('startup_schema_unavailable');
+      }
+      throw new DatabaseFailure('startup_schema_check_failed');
+    }
   }
 
   async query<Row extends QueryResultRow>(sql: string, values: readonly unknown[] = []): Promise<QueryResult<Row>> {

@@ -52,7 +52,7 @@ docker compose --env-file .env -f compose.yaml -f compose.external-proxy.yaml co
    docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml exec --user postgres postgres psql -h postgres -p 5432 -U postgres -d crm_core -W -c 'SELECT 1;'
    docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml exec redis redis-cli --user имя_оператора --askpass PING
    ```
-3. Подготовьте роль `crm_app` по [инструкции по секретам](secrets/README.md). По [инструкции по миграциям](../docs/POSTGRESQL-MIGRATIONS.md) выполните первоначальный bootstrap, установите пароль `crm_migrator`, проверьте и примените миграции из отдельного комплекта релиза. Повторно проверьте результат до запуска CRM Application.
+3. Подготовьте роль `crm_app` по [инструкции по секретам](secrets/README.md). По [инструкции по миграциям](../docs/POSTGRESQL-MIGRATIONS.md) выполните bootstrap `000000`, установите пароль `crm_migrator` и вручную примените `000001`. Повторно проверьте результат до запуска CRM Application.
 4. Запустите приложение, а затем Caddy в режиме A:
 
    ```sh
@@ -60,7 +60,7 @@ docker compose --env-file .env -f compose.yaml -f compose.external-proxy.yaml co
    docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml up -d --pull never caddy
    ```
 
-5. Проверьте HTTP через выбранный прокси. Для текущего Backend ответ `404` на `GET /` подтверждает, что приложение открыло порт после `SELECT 1` под прикладной ролью. Временная недоступность Redis не блокирует HTTP. После восстановления Redis клиент повторит подключение, а успешный `PING` будет отмечен в журнале приложения.
+5. Проверьте HTTP через выбранный прокси. Для текущего Backend ответ `404` на `GET /` подтверждает, что приложение открыло порт после проверки подключения, версии схемы `1` и строки установки. Если порт остался закрытым, сверьте целевую базу, результат ручного `check` и [диагностику запуска](../docs/INITIAL-SETUP-SCHEMA.md#полномочия-первого-администратора-и-версия-схемы). Временная недоступность Redis не блокирует HTTP. После восстановления Redis клиент повторит подключение, а успешный `PING` будет отмечен в журнале приложения.
 
 Таймауты и размер пула можно переопределить в `.env` переменными `CRM_PG_POOL_MAX`, `CRM_PG_CONNECTION_TIMEOUT_MS`, `CRM_PG_IDLE_TIMEOUT_MS`, `CRM_PG_STATEMENT_TIMEOUT_MS`, `CRM_PG_QUERY_TIMEOUT_MS` и `CRM_PG_STARTUP_TIMEOUT_MS`. Для Redis предусмотрены `CRM_REDIS_CONNECT_TIMEOUT_MS`, `CRM_REDIS_COMMAND_TIMEOUT_MS` и `CRM_REDIS_RECONNECT_MAX_DELAY_MS`. Все таймауты задаются в миллисекундах. HTTP-порт остаётся закрытым, если PostgreSQL не прошёл стартовую проверку. Отсутствующий или пустой файл обязательного секрета останавливает запуск до подключения.
 
