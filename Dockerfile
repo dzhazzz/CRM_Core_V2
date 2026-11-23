@@ -1,0 +1,28 @@
+FROM node:24.22.3-bookworm AS build
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY backend/tsconfig.json ./backend/tsconfig.json
+COPY backend/src/ ./backend/src/
+RUN npm run build:backend
+
+FROM node:24.22.3-bookworm AS production-dependencies
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
+FROM node:24.22.3-bookworm-slim AS runtime
+WORKDIR /app
+ENV NODE_ENV=production
+USER root
+
+COPY package.json ./
+COPY --from=production-dependencies /app/node_modules ./node_modules
+COPY --from=build /app/dist/backend ./dist/backend
+
+EXPOSE 3000
+ENTRYPOINT ["node"]
+CMD ["dist/backend/main.js"]

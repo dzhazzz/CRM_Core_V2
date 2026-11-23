@@ -1,0 +1,36 @@
+# Git, editors, and local temporary files
+.git
+.github
+**/.idea
+**/.vscode
+**/.DS_Store
+**/Thumbs.db
+**/*.log
+**/*.tmp
+**/*~
+
+# Local dependencies, caches, and build output
+**/node_modules
+**/dist
+**/build
+**/coverage
+**/.cache
+**/*.tsbuildinfo
+
+# Secrets and local deployment configuration
+**/.env
+**/.env.*
+**/.npmrc
+**/.docker
+**/secrets
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/config.local.*
+deploy
+
+# Documentation outside the application build
+docs
+AGENTS.md
+README.md
