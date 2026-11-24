@@ -13,6 +13,7 @@
     "typecheck:frontend": "tsc -p frontend/tsconfig.json",
     "build:frontend": "vite build --config frontend/vite.config.mts",
     "dev:frontend": "vite --config frontend/vite.config.mts",
+    "test:frontend:unit": "node --test frontend/test/setup.test.mjs",
     "test:frontend": "node --test frontend/test/static.test.mjs",
     "test:e2e": "playwright test --config frontend/playwright.config.mjs"
   },
