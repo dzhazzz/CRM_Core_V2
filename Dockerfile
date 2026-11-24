@@ -8,6 +8,10 @@ COPY backend/tsconfig.json ./backend/tsconfig.json
 COPY backend/src/ ./backend/src/
 RUN npm run build:backend
 
+COPY frontend/index.html frontend/tsconfig.json frontend/vite.config.mts ./frontend/
+COPY frontend/src/ ./frontend/src/
+RUN npm run typecheck:frontend && npm run build:frontend
+
 FROM node:24.22.3-bookworm AS production-dependencies
 WORKDIR /app
 
@@ -22,6 +26,7 @@ USER root
 COPY package.json ./
 COPY --from=production-dependencies /app/node_modules ./node_modules
 COPY --from=build /app/dist/backend ./dist/backend
+COPY --from=build /app/frontend/dist ./dist/frontend
 
 EXPOSE 3000
 ENTRYPOINT ["node"]

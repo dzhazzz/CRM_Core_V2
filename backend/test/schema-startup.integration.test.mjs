@@ -98,7 +98,9 @@ async function expectStartup(database, options = {}) {
   await withBackend(database, options, async ({ child, exited }) => {
     await poll(portOpen, 'the HTTP port');
     const response = await fetch('http://127.0.0.1:3000/', { signal: AbortSignal.timeout(2000) });
-    assert.equal(response.status, 404);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type') ?? '', /^text\/html\b/);
+    assert.match(await response.text(), /<title>CRM_Core_V2<\/title>/);
     child.kill('SIGTERM');
     assert.deepEqual(await exited, [0, null]);
   });
