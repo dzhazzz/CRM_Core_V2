@@ -34,6 +34,18 @@ docker compose --env-file .env -f compose.yaml -f compose.external-proxy.yaml co
 
 Сверьте образы, проект, метки, сети и порты. В A ожидаются только порты Caddy. В B ожидается только loopback-публикация `app`. У постоянных сервисов должна быть политика `restart: "no"`.
 
+## Политика журналирования PostgreSQL
+
+Общий `compose.yaml` передаёт штатному серверу PostgreSQL параметры `log_error_verbosity=TERSE`, `log_statement=none`, `log_parameter_max_length=0` и `log_parameter_max_length_on_error=0`. Они применяются в обоих режимах Reverse Proxy при запуске с новым или существующим томом. Основные сообщения об ошибках сохраняются, а расширенная диагностика, включая `DETAIL`, недоступна. Порядок не требует изменения настроек из Backend.
+
+Для существующей установки в окне обслуживания проверьте принадлежность контейнера и тома. Используйте те же имя Compose-проекта, `.env` и дополнение Reverse Proxy. Пересоздайте только контейнер PostgreSQL с сохранением тома. Пример для режима A:
+
+```sh
+docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml up -d --pull never --no-deps --force-recreate postgres
+```
+
+В режиме B используйте `compose.external-proxy.yaml`. После запуска проверьте подключение к целевой базе и значения всех четырёх параметров через `SHOW`. Ожидаются `terse`, `none`, `0` и `0` соответственно.
+
 ## Ручной запуск и остановка
 
 Пример команд для режима A. Для режима B подставляйте `compose.external-proxy.yaml` вместо `compose.caddy.yaml` и пропускайте операции с Caddy.

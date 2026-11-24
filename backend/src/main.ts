@@ -7,12 +7,15 @@ import { ConfigurationError } from './config/configuration.js';
 import { DatabaseFailure, DatabaseService } from './database/database.service.js';
 import { RedisService } from './redis/redis.service.js';
 import { HttpShutdownService } from './http-shutdown.service.js';
+import { registerHttpBodyParsers } from './initial-setup/initial-setup-http.js';
 
 const logger = new Logger('Bootstrap');
 let app: INestApplication | undefined;
 let shutdown: HttpShutdownService | undefined;
 try {
-  app = await NestFactory.create(AppModule, { abortOnError: false });
+  // Register the standard parsers explicitly so completion can keep its raw stream.
+  app = await NestFactory.create(AppModule, { abortOnError: false, bodyParser: false });
+  registerHttpBodyParsers(app);
   const httpShutdown: HttpShutdownService = app.get(HttpShutdownService);
   shutdown = httpShutdown;
   httpShutdown.attach(app.getHttpServer());

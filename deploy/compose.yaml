@@ -44,6 +44,16 @@ services:
     image: postgres:17.12-bookworm
     platform: linux/amd64
     restart: "no"
+    command:
+      - postgres
+      - -c
+      - log_error_verbosity=TERSE
+      - -c
+      - log_statement=none
+      - -c
+      - log_parameter_max_length=0
+      - -c
+      - log_parameter_max_length_on_error=0
     environment:
       POSTGRES_USER: postgres
       POSTGRES_DB: "${POSTGRES_DB:-crm_core}"

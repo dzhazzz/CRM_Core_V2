@@ -9,7 +9,7 @@ export interface QueryExecutor {
   query<Row extends QueryResultRow>(sql: string, values?: readonly unknown[]): Promise<QueryResult<Row>>;
 }
 
-type Failure = 'unavailable' | 'query_failed' | 'commit_unknown' | 'startup_timeout' |
+type Failure = 'unavailable' | 'query_failed' | 'lock_timeout' | 'commit_unknown' | 'startup_timeout' |
   'startup_authentication' | 'startup_database_missing' | 'startup_rejected' |
   'startup_schema_unavailable' | 'startup_schema_incompatible' |
   'startup_installation_invalid' | 'startup_schema_check_failed' | 'shutdown_timeout';
@@ -177,7 +177,8 @@ export class DatabaseService implements QueryExecutor {
             return await client.query<Row>(sql, [...values]);
           } catch (error) {
             destroy ||= isTemporary(error);
-            queryFailure = new DatabaseFailure(destroy ? 'unavailable' : 'query_failed');
+            const reason = errorCode(error) === '55P03' ? 'lock_timeout' : 'query_failed';
+            queryFailure = new DatabaseFailure(destroy ? 'unavailable' : reason);
             throw queryFailure;
           }
         },
@@ -191,8 +192,9 @@ export class DatabaseService implements QueryExecutor {
     } catch (error) {
       active = false;
       const lost = isTemporary(error);
+      const code = errorCode(error);
       const uncertainCommit = committing && !(error instanceof DatabaseFailure) &&
-        (lost || !/^[0-9A-Z]{5}$/.test(errorCode(error)));
+        (lost || code === '40003' || !/^[0-9A-Z]{5}$/.test(code));
       destroy ||= lost || uncertainCommit;
       if (began && !destroy) {
         try {
