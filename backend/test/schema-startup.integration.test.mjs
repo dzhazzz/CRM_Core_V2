@@ -133,16 +133,33 @@ test('Backend startup against the PostgreSQL system schema', { skip: !enabled, t
   const identifier = (name) => `"${name.replaceAll('"', '""')}"`;
   async function variant(template, change, verify) {
     const name = `crm_startup_${randomUUID().replaceAll('-', '')}`;
+    // Only clean up this name after PostgreSQL confirms that this call created it.
     await admin.query(`CREATE DATABASE ${identifier(name)} TEMPLATE ${identifier(template)}`);
-    const client = clientFor(name);
+
+    const failures = [];
+    let client;
     try {
+      client = clientFor(name);
       await client.connect();
       if (change) await client.query(change);
       await verify(name, client);
-    } finally {
-      await client.end();
-      await admin.query(`DROP DATABASE ${identifier(name)}`);
+    } catch (error) {
+      failures.push(error);
     }
+
+    try {
+      await client?.end();
+    } catch (error) {
+      failures.push(error);
+    }
+    try {
+      await admin.query(`DROP DATABASE ${identifier(name)}`);
+    } catch (error) {
+      failures.push(error);
+    }
+
+    if (failures.length > 1) throw new AggregateError(failures, `Multiple failures in startup scenario for ${name}`);
+    if (failures.length === 1) throw failures[0];
   }
 
   const history = async (client) => (await client.query(

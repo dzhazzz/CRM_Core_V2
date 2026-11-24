@@ -4,10 +4,55 @@
 
 ## Подготовка
 
-1. Разместите содержимое `deploy/` в `/opt/crm-core/` и выполняйте команды из этого каталога. Проверьте существующие проекты, контейнеры, сети, тома и занятость портов. При совпадении имени `crm-core` проверьте принадлежность ресурсов по меткам `com.docker.compose.project`, `io.github.dzhazzz.crm-core.product` и `io.github.dzhazzz.crm-core.installation-id`. При несовпадении меток остановитесь до выяснения принадлежности.
-2. Создайте локальный `.env` на основе `.env.example`. Укажите UUIDv4 в `CRM_INSTALLATION_ID` один раз и сохраняйте его и имя проекта при пересоздании контейнеров. Укажите имя базы и настройки выбранного прокси. В `.env` указываются только пути к файлам секретов.
-3. Подготовьте файловые секреты по [инструкции](secrets/README.md). `config/redis.conf` задаёт параметры Redis, `caddy/Caddyfile` направляет запросы на `app:3000`.
-4. Для клиентской установки замените локальный тег в `CRM_APP_IMAGE` на фиксированный тег готового образа из приватного GHCR. Выполните авторизацию на хосте с правом чтения через Docker Credential Helper с отдельным `pass + GPG`, как описано в [инструкции установки](../docs/INSTALLATION.md). Загрузите готовые образы вручную перед запуском. Для локальной проверки используйте образ `crm-core-v2:task-009`, собранный на основе текущего Dockerfile.
+Для локальной работы выполняйте команды Compose из `deploy/`. Для клиентской установки разместите содержимое `deploy/` в `/opt/crm-core/` и выполняйте команды из этого каталога.
+
+| Окружение | Аргументы Compose | Значение `CRM_APP_IMAGE` |
+| --- | --- | --- |
+| Разработка | `-p crm-core-dev --env-file .env.dev` | `crm-core-v2:dev` |
+| Тестирование | `-p crm-core-test --env-file .env.test` | `crm-core-v2:dev` |
+| Клиентская установка | `-p crm-core --env-file .env` | Фиксированный релизный тег из приватного GHCR |
+
+1. Создайте файл окружения на основе `.env.example`. Укажите `CRM_APP_IMAGE` по таблице. Для каждого окружения один раз задайте собственный UUIDv4 в `CRM_INSTALLATION_ID`. При следующих запусках и пересоздании контейнеров сохраняйте имя проекта и UUID. Во всех командах для этого окружения используйте одну пару `-p` и `--env-file`, включая `config`, запуск, административные команды из связанных инструкций и остановку.
+2. Подготовьте файловые секреты по [инструкции](secrets/README.md). Для разработки и тестирования храните файлы раздельно, например в `./secrets/dev/` и `./secrets/test/`. Во всех локальных файлах окружения явно задайте свои пути в `POSTGRES_BOOTSTRAP_PASSWORD_FILE`, `CRM_PG_SECRET_SOURCE`, `CRM_REDIS_SECRET_SOURCE` и `REDIS_ACL_FILE`. Пути отсчитываются от каталога базового Compose-файла. Файлы окружения и секреты храните вне Git. Для тестов используйте только базу и тома тестового проекта. `config/redis.conf` задаёт параметры Redis, а `caddy/Caddyfile` направляет запросы на `app:3000`.
+3. До работы проверьте существующие Compose-проекты, контейнеры, образы, сети, тома и занятость портов. Сверьте метки `com.docker.compose.project`, `io.github.dzhazzz.crm-core.product` и `io.github.dzhazzz.crm-core.installation-id`. При совпадении владельца и пригодной конфигурации используйте существующие ресурсы. При несовпадении меток остановитесь до выяснения принадлежности. Если окружения работают одновременно, задайте непересекающиеся опубликованные порты выбранных прокси через `CRM_HOST_PORT` или `CADDY_HTTP_PORT` и `CADDY_HTTPS_PORT`. После работы повторите инвентаризацию согласно [правилам Codex](../docs/CODEX-WORKFLOW.md#работа-с-docker).
+
+### Образ CRM Application
+
+В разработке и тестировании повторно используйте имеющийся `crm-core-v2:dev`, если он собран из нужной версии исходников. При отсутствии образа или изменении входов сборки выполните из корня репозитория:
+
+```sh
+docker build --platform linux/amd64 --tag crm-core-v2:dev .
+docker image inspect --format '{{.Id}}' crm-core-v2:dev
+```
+
+Сохраняйте Build Cache и записывайте ID использованного образа в отчёт. Оба локальных окружения используют один тег. Запущенный или остановленный контейнер сохраняет образ, с которым был создан. При новом ID образа согласуйте пересоздание только контейнера `app` нужного проекта с сохранением томов.
+
+Для клиента задайте опубликованный фиксированный релизный тег из приватного GHCR. Авторизуйтесь на хосте с правом чтения через Docker Credential Helper с отдельным `pass + GPG`, как описано в [инструкции установки](../docs/INSTALLATION.md). Вручную загрузите готовые образы перед запуском с `--pull never`.
+
+## Локальный запуск Docker-тестов
+
+Процедура предназначена для рабочей копии на хосте разработки. Подготовьте `deploy/.env.test`, отдельные файлы секретов в `deploy/secrets/test/` и заранее запустите `crm-core-test` с нужным дополнением Compose. Используйте образ `crm-core-v2:dev` и примените миграции тестовой базы вручную. База приложения должна отличаться от служебной базы `postgres` и тестовых шаблонов. Скрипт сверяет локальный Docker-контекст, явный UUIDv4, метки, фактические ID образов, сети, тома и подключения. Он использует подходящий запущенный стек. Подготовка стека, сборка образа и применение миграций выполняются отдельно.
+
+Из корня репозитория, с Node.js версии проекта, укажите локальный контекст и UUIDv4 тестового окружения. Пример для PowerShell:
+
+```powershell
+node tools/docker-tests/run.mjs --context desktop-linux --installation-id $env:TEST_INSTALLATION_ID --suite frontend
+```
+
+| `--suite` | Что запускается |
+| --- | --- |
+| `frontend` | HTTP-проверки через адрес приложения в тестовой сети. При `--proxy caddy` запросы идут через Caddy, запущенный с `CRM_DOMAIN=http://caddy`. |
+| `browser` | Playwright на тестовом хосте через проверенный loopback-порт тестового приложения. Требует установленных devDependencies и браузеров Playwright. Использует режим `external-proxy`. |
+| `connections` | Проверки подключений Backend к тестовым PostgreSQL и Redis. |
+| `schema` | Проверки запуска на временных копиях. Заранее подготовьте шаблоны `crm_test_bootstrap` с историей до `000000` и `crm_test_template` с историей до `000001`. Оставьте шаблоны без активных соединений. |
+| `setup` | Проверка первоначальной настройки через прямой HTTP-вход изолированного процесса Backend. Скрипт создаёт временную базу `crm_test_setup_run` из чистого `crm_test_template`. Проверка всех трёх HTTP-входов одновременно требует отдельного тестового прогона. |
+| `recovery` | Проверка восстановления соединений после остановки тестовых PostgreSQL и Redis. Запускайте только с явным разрешением на прерывание сервисов и флагом `--allow-interruption`. Скрипт восстанавливает исходно запущенные контейнеры после успеха, ошибки или `Ctrl+C`. |
+
+Значение `--proxy` по умолчанию — `external-proxy`. Если тестовый стек уже запущен с Caddy, передайте `--proxy caddy`. Для `schema` и `setup` используйте только шаблоны выделенного тестового PostgreSQL. В одном кластере штатный bootstrap создаёт общие роли один раз. После него можно клонировать базу на `000000` и вручную применить следующие миграции к копии. Проверьте настройки и права уровня базы для используемых копий.
+
+На одном хосте процедура выполняет по одному прогону на Docker Engine. Контейнер тестов подключается к сетям проверенного проекта, использует текущий локальный образ и не получает Docker Socket. При завершении скрипт убирает свой контейнер и повторяет инвентаризацию. Постоянные тома, образы и Build Cache сохраняются.
+
+После аварийного завершения проверьте путь состояния, указанный в ошибке следующего запуска. В `owner.json` записаны PID, контекст, UUID и ID прогона. Если прогон остановил хранилища, в `services.json` записаны ID контейнеров для восстановления. Убедитесь, что прежний процесс завершён, сверьте метки и восстановите только его тестовые сервисы. Проверьте оставшийся `crm-core-test-runner` и временные базы `crm_test_setup_run` или `crm_startup_…`. Удаляйте их только после подтверждения принадлежности и разрешения на очистку. Затем снимите блокировку, удалив каталог состояния. При несовпадении меток оставьте ресурсы до выяснения принадлежности.
 
 ## Выбор Reverse Proxy
 
@@ -20,28 +65,30 @@
 
 Прокси из другого Docker-контейнера не получит доступ к хостовому loopback по этой схеме. Для такого прокси потребуется отдельно согласованное сетевое подключение. В обоих режимах PostgreSQL и Redis остаются без публикации портов в сети `data`. При переходе из A в B сначала остановите и удалите контейнер Caddy текущей установки, проверив его метки. Сохраните тома Caddy.
 
+Примеры ниже используют клиентскую пару `-p crm-core --env-file .env`. Для разработки и тестирования подставляйте соответствующую пару из таблицы во все команды.
+
 Проверка итоговой конфигурации режима A:
 
 ```sh
-docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml config
+docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml config
 ```
 
 Проверка итоговой конфигурации режима B:
 
 ```sh
-docker compose --env-file .env -f compose.yaml -f compose.external-proxy.yaml config
+docker compose -p crm-core --env-file .env -f compose.yaml -f compose.external-proxy.yaml config
 ```
 
-Сверьте образы, проект, метки, сети и порты. В A ожидаются только порты Caddy. В B ожидается только loopback-публикация `app`. У постоянных сервисов должна быть политика `restart: "no"`.
+Сверьте проект, сети, тома, метки и порты. Для проверки образов повторите команду с `config --images`. Переменная `CRM_APP_IMAGE` из оболочки может переопределить значение из файла окружения. Перед клиентским запуском убедитесь, что итоговый образ CRM имеет нужный фиксированный релизный тег GHCR. В A ожидаются только порты Caddy. В B ожидается только loopback-публикация `app`. У постоянных сервисов должна быть политика `restart: "no"`.
 
 ## Политика журналирования PostgreSQL
 
 Общий `compose.yaml` передаёт штатному серверу PostgreSQL параметры `log_error_verbosity=TERSE`, `log_statement=none`, `log_parameter_max_length=0` и `log_parameter_max_length_on_error=0`. Они применяются в обоих режимах Reverse Proxy при запуске с новым или существующим томом. Основные сообщения об ошибках сохраняются, а расширенная диагностика, включая `DETAIL`, недоступна. Порядок не требует изменения настроек из Backend.
 
-Для существующей установки в окне обслуживания проверьте принадлежность контейнера и тома. Используйте те же имя Compose-проекта, `.env` и дополнение Reverse Proxy. Пересоздайте только контейнер PostgreSQL с сохранением тома. Пример для режима A:
+Для существующей установки в окне обслуживания проверьте принадлежность контейнера и тома. Используйте прежнюю пару `-p` и `--env-file` и то же дополнение Reverse Proxy. Пересоздайте только контейнер PostgreSQL с сохранением тома. Пример для режима A:
 
 ```sh
-docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml up -d --pull never --no-deps --force-recreate postgres
+docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml up -d --pull never --no-deps --force-recreate postgres
 ```
 
 В режиме B используйте `compose.external-proxy.yaml`. После запуска проверьте подключение к целевой базе и значения всех четырёх параметров через `SHOW`. Ожидаются `terse`, `none`, `0` и `0` соответственно.
@@ -53,35 +100,35 @@ docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml up -d --pul
 1. Запустите хранилища из уже загруженных образов:
 
    ```sh
-   docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml up -d --pull never postgres redis
+   docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml up -d --pull never postgres redis
    ```
 
 2. Проверьте фактические UID/GID основных процессов и доступность хранилищ. В командах подставьте выбранные имя БД и имя оператора Redis. `psql` и `redis-cli` запросят пароли интерактивно. Сверьте UID/GID с `id postgres` и `id redis` в соответствующих контейнерах. Проверка прав описана в [инструкции по секретам](secrets/README.md).
 
    ```sh
-   docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml exec postgres grep -E '^(Uid|Gid):' /proc/1/status
-   docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml exec redis grep -E '^(Uid|Gid):' /proc/1/status
-   docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml exec --user postgres postgres psql -h postgres -p 5432 -U postgres -d crm_core -W -c 'SELECT 1;'
-   docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml exec redis redis-cli --user имя_оператора --askpass PING
+   docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml exec postgres grep -E '^(Uid|Gid):' /proc/1/status
+   docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml exec redis grep -E '^(Uid|Gid):' /proc/1/status
+   docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml exec --user postgres postgres psql -h postgres -p 5432 -U postgres -d crm_core -W -c 'SELECT 1;'
+   docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml exec redis redis-cli --user имя_оператора --askpass PING
    ```
 3. Подготовьте роль `crm_app` по [инструкции по секретам](secrets/README.md). По [инструкции по миграциям](../docs/POSTGRESQL-MIGRATIONS.md) выполните bootstrap `000000`, установите пароль `crm_migrator` и вручную примените `000001`. Повторно проверьте результат до запуска CRM Application.
 4. Запустите приложение, а затем Caddy в режиме A:
 
    ```sh
-   docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml up -d --pull never app
-   docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml up -d --pull never caddy
+   docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml up -d --pull never app
+   docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml up -d --pull never caddy
    ```
 
 5. Проверьте HTTP через выбранный прокси. Запрос `GET /` возвращает `200` с HTML, а браузер после загрузки JS и CSS показывает «Веб-интерфейс доступен». Состояние установки проверяется отдельно через `GET /api/v1/initial-setup/status`. HTML отдаётся с `Cache-Control: no-cache`, хешированные файлы под `/assets/` — с `public, max-age=31536000, immutable`. Если порт остался закрытым, сверьте целевую базу, результат ручного `check` и [диагностику запуска](../docs/INITIAL-SETUP-SCHEMA.md#полномочия-первого-администратора-и-версия-схемы). Временная недоступность Redis не блокирует HTTP. После восстановления Redis клиент повторит подключение, а успешный `PING` будет отмечен в журнале приложения.
 
-Таймауты и размер пула можно переопределить в `.env` переменными `CRM_PG_POOL_MAX`, `CRM_PG_CONNECTION_TIMEOUT_MS`, `CRM_PG_IDLE_TIMEOUT_MS`, `CRM_PG_STATEMENT_TIMEOUT_MS`, `CRM_PG_QUERY_TIMEOUT_MS` и `CRM_PG_STARTUP_TIMEOUT_MS`. Для Redis предусмотрены `CRM_REDIS_CONNECT_TIMEOUT_MS`, `CRM_REDIS_COMMAND_TIMEOUT_MS` и `CRM_REDIS_RECONNECT_MAX_DELAY_MS`. Все таймауты задаются в миллисекундах. HTTP-порт остаётся закрытым, если PostgreSQL не прошёл стартовую проверку. Отсутствующий или пустой файл обязательного секрета останавливает запуск до подключения.
+Таймауты и размер пула можно переопределить в файле выбранного окружения переменными `CRM_PG_POOL_MAX`, `CRM_PG_CONNECTION_TIMEOUT_MS`, `CRM_PG_IDLE_TIMEOUT_MS`, `CRM_PG_STATEMENT_TIMEOUT_MS`, `CRM_PG_QUERY_TIMEOUT_MS` и `CRM_PG_STARTUP_TIMEOUT_MS`. Для Redis предусмотрены `CRM_REDIS_CONNECT_TIMEOUT_MS`, `CRM_REDIS_COMMAND_TIMEOUT_MS` и `CRM_REDIS_RECONNECT_MAX_DELAY_MS`. Все таймауты задаются в миллисекундах. HTTP-порт остаётся закрытым, если PostgreSQL не прошёл стартовую проверку. Отсутствующий или пустой файл обязательного секрета останавливает запуск до подключения.
 
 В режиме A остановите Caddy, затем остановите `app` и хранилища:
 
 ```sh
-docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml stop caddy
-docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml stop app
-docker compose --env-file .env -f compose.yaml -f compose.caddy.yaml stop redis postgres
+docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml stop caddy
+docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml stop app
+docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml stop redis postgres
 ```
 
 Node.js получает `SIGTERM` напрямую. Приложению отведено 10 секунд на штатное завершение. После перезагрузки сервера повторите ручной запуск. Именованный `postgres-data` сохраняется при остановке и пересоздании контейнеров того же проекта. Томы Caddy сохраняют конфигурацию и данные TLS. Не используйте `docker compose down -v` без отдельного подтверждения удаления данных и проверки принадлежности ресурсов. Redis хранит данные в памяти. При его перезапуске кеш и состояние очередей теряются.

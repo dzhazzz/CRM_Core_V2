@@ -158,12 +158,11 @@ async function verifyNormalizedTransport(caddy, input) {
 // Set CRM_TEST_SETUP_EXTERNAL_URL alongside the Caddy URL and direct URL
 // to exercise absolute-form handling at all three entry points.
 test('HTTP initial setup against PostgreSQL 17.12', { skip: !enabled || databaseOffline, timeout: 50000 }, async (t) => {
+  const password = (await readFile(process.env.CRM_TEST_SETUP_REQUEST_SECRET_FILE, 'utf8')).trim();
   const admin = new pg.Client({
     host: process.env.CRM_PG_HOST, database: process.env.CRM_PG_DATABASE, user: 'postgres',
     password: (await readFile(process.env.CRM_TEST_SETUP_ADMIN_FILE, 'utf8')).trim(),
   });
-  await admin.connect();
-  const password = (await readFile(process.env.CRM_TEST_SETUP_REQUEST_SECRET_FILE, 'utf8')).trim();
   const input = {
     login: 'setup-test-admin', displayName: '  Admin  ', password: ` ${password} e\u0301 `, companyName: 'Example',
     language: 'ru', baseCurrency: 'EUR', timeZone: 'UTC',
@@ -177,7 +176,9 @@ test('HTTP initial setup against PostgreSQL 17.12', { skip: !enabled || database
       (SELECT completed_at FROM crm.installation_state WHERE id = 1) AS completed_at`);
     assert.deepEqual(rows, [{ users: 0, company: 0, settings: 0, completed_at: null }]);
   }
+  const failures = [];
   try {
+    await admin.connect();
     assert.deepEqual((await verify(send(`${prefix}/status`).result, 200)).payload, { completed: false });
     const { payload: options } = await verify(send(`${prefix}/options`).result, 200);
     assert.deepEqual(options.languages, ['ru']);
@@ -349,9 +350,18 @@ test('HTTP initial setup against PostgreSQL 17.12', { skip: !enabled || database
       memory: 65536, passes: 3, parallelism: 1, tagLength: 32,
     });
     assert.ok(actual.equals(Buffer.from(parts[2], 'base64')), 'Stored hash matches normalized password');
-  } finally {
-    await admin.end();
+  } catch (error) {
+    failures.push(error);
   }
+
+  try {
+    await admin.end();
+  } catch (error) {
+    failures.push(error);
+  }
+
+  if (failures.length > 1) throw new AggregateError(failures, 'Initial setup test and PostgreSQL cleanup failed');
+  if (failures.length === 1) throw failures[0];
 });
 
 test('PostgreSQL outage never appears as an uninitialized installation', {
