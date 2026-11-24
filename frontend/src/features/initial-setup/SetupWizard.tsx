@@ -5,6 +5,7 @@ import { Button } from '../../ui/Button';
 import { Notice } from '../../ui/Notice';
 import { AdminStep } from './AdminStep';
 import { CompanyStep } from './CompanyStep';
+import { SetupHeading, SetupLayout } from './SetupLayout';
 import { SetupResult } from './SetupResult';
 import { complete, getOptions, getStatus } from './setup-api';
 import { initialState, reducer } from './setup-state';
@@ -122,63 +123,73 @@ export function SetupWizard() {
     }
   }
 
-  const change = (field: FormField, value: string) => dispatch({ type: 'change', field, value });
-  switch (state.phase) {
-    case 'status':
-    case 'options':
-      return <>
-        <h1 id="setup-heading" tabIndex={-1}>Первоначальная настройка</h1>
-        <Notice>{state.phase === 'status' ? 'Проверяем состояние установки…' : 'Загружаем справочники…'}</Notice>
-      </>;
-    case 'offline':
-      return <>
-        <h1 id="setup-heading" tabIndex={-1}>Настройка недоступна</h1>
-        <Notice tone="error">{errorMessages[state.message ?? 'unverified_response']}</Notice>
-        <div className="actions"><Button onClick={() => void load()}>Проверить снова</Button></div>
-      </>;
-    case 'reconciling':
-    case 'unconfirmed':
-    case 'resume':
-      return <>
-        <h1 id="setup-heading" tabIndex={-1}>Проверка результата настройки</h1>
-        <Notice tone={state.phase === 'unconfirmed' ? 'error' : 'info'}>
-          {state.phase === 'reconciling' ? 'Проверяем состояние установки…' : state.phase === 'unconfirmed'
-            ? 'Получить состояние установки пока не удалось.' : 'Настройка пока не отмечена как завершённая.'}
-        </Notice>
-        <p className="description">Предыдущая попытка может ещё выполняться. Пароли очищены.</p>
-        {state.phase === 'unconfirmed' && <div className="actions"><Button onClick={recheck}>Проверить статус</Button></div>}
-        {state.phase === 'resume' && <div className="actions"><Button onClick={() => {
-          submitting.current = false;
-          dispatch({ type: 'resume' });
-        }}>Вернуться к форме</Button></div>}
-      </>;
-    case 'success':
-    case 'completed':
-      return <SetupResult success={state.phase === 'success'} />;
+  function renderContent() {
+    const change = (field: FormField, value: string) => dispatch({ type: 'change', field, value });
+    switch (state.phase) {
+      case 'status':
+      case 'options':
+        return <>
+          <h1 id="setup-heading" tabIndex={-1}>Первоначальная настройка</h1>
+          <Notice>{state.phase === 'status' ? 'Проверяем состояние установки…' : 'Загружаем справочники…'}</Notice>
+        </>;
+      case 'offline':
+        return <>
+          <h1 id="setup-heading" tabIndex={-1}>Настройка недоступна</h1>
+          <Notice tone="error">{errorMessages[state.message ?? 'unverified_response']}</Notice>
+          <div className="actions"><Button onClick={() => void load()}>Проверить снова</Button></div>
+        </>;
+      case 'reconciling':
+      case 'unconfirmed':
+      case 'resume':
+        return <>
+          <h1 id="setup-heading" tabIndex={-1}>Проверка результата настройки</h1>
+          <Notice tone={state.phase === 'unconfirmed' ? 'error' : 'info'}>
+            {state.phase === 'reconciling' ? 'Проверяем состояние установки…' : state.phase === 'unconfirmed'
+              ? 'Получить состояние установки пока не удалось.' : 'Настройка пока не отмечена как завершённая.'}
+          </Notice>
+          <p className="description">Предыдущая попытка может ещё выполняться. Пароли очищены.</p>
+          {state.phase === 'unconfirmed' && <div className="actions"><Button onClick={recheck}>Проверить статус</Button></div>}
+          {state.phase === 'resume' && <div className="actions"><Button onClick={() => {
+            submitting.current = false;
+            dispatch({ type: 'resume' });
+          }}>Вернуться к форме</Button></div>}
+        </>;
+      case 'success':
+      case 'completed':
+        return <SetupResult success={state.phase === 'success'} />;
+    }
+
+    const admin = state.step === 'admin';
+    const posting = state.phase === 'posting';
+    return (
+      <>
+        <SetupHeading icon={admin ? 'admin' : 'company'} title={admin ? 'Администратор' : 'Компания'}>
+          {admin ? 'Создайте учётную запись первого администратора системы.' : 'Укажите основные параметры компании.'}
+        </SetupHeading>
+        {state.message && <Notice tone="error" id="setup-error">{errorMessages[state.message]}</Notice>}
+        {posting && <Notice>Сохраняем настройки…</Notice>}
+        <form onSubmit={(event) => void submit(event)} noValidate aria-busy={posting}>
+          <fieldset disabled={posting} aria-labelledby="setup-heading">
+            {admin ? <AdminStep values={state.values} errors={state.errors} change={change} />
+              : state.options && <CompanyStep values={state.values} errors={state.errors} change={change} options={state.options} />}
+            <div className="actions">
+              {!admin && <Button onClick={() => dispatch({ type: 'step', step: 'admin' })}>Назад</Button>}
+              <Button variant="primary" type="submit">
+                {admin ? 'Далее' : 'Завершить настройку'}
+                {admin && (
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"
+                    fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 10h14m-6-6 6 6-6 6" />
+                  </svg>
+                )}
+              </Button>
+            </div>
+          </fieldset>
+        </form>
+      </>
+    );
   }
 
-  const admin = state.step === 'admin';
-  const posting = state.phase === 'posting';
-  return (
-    <>
-      <ol className="steps" aria-label="Шаги настройки">
-        <li aria-current={admin ? 'step' : undefined}>1. Администратор</li>
-        <li aria-current={admin ? undefined : 'step'}>2. Компания</li>
-      </ol>
-      <h1 id="setup-heading" tabIndex={-1}>{admin ? 'Администратор' : 'Компания'}</h1>
-      <p className="description">{admin ? 'Создайте учётную запись первого администратора.' : 'Укажите основные параметры компании.'}</p>
-      {state.message && <Notice tone="error" id="setup-error">{errorMessages[state.message]}</Notice>}
-      {posting && <Notice>Сохраняем настройки…</Notice>}
-      <form onSubmit={(event) => void submit(event)} noValidate aria-busy={posting}>
-        <fieldset disabled={posting} aria-labelledby="setup-heading">
-          {admin ? <AdminStep values={state.values} errors={state.errors} change={change} />
-            : state.options && <CompanyStep values={state.values} errors={state.errors} change={change} options={state.options} />}
-          <div className="actions">
-            {!admin && <Button onClick={() => dispatch({ type: 'step', step: 'admin' })}>Назад</Button>}
-            <Button variant="primary" type="submit">{admin ? 'Далее' : 'Завершить настройку'}</Button>
-          </div>
-        </fieldset>
-      </form>
-    </>
-  );
+  const showSteps = state.phase !== 'success' && state.phase !== 'completed';
+  return <SetupLayout step={state.step} showSteps={showSteps}>{renderContent()}</SetupLayout>;
 }

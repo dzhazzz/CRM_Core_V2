@@ -5,7 +5,7 @@ const options = { languages: ['ru'], currencies: ['RUB', 'EUR'], timeZones: ['UT
 const password = ' browser fixture é ';
 const headings = { admin: 'Администратор', company: 'Компания' };
 
-async function mockApi(page, { onPost, onStatus } = {}) {
+async function mockApi(page, { onPost, onStatus, onOptions } = {}) {
   const calls = { status: 0, options: 0, posts: [] };
   await page.route(`**${prefix}/**`, async (route) => {
     const request = route.request();
@@ -15,7 +15,7 @@ async function mockApi(page, { onPost, onStatus } = {}) {
         return onStatus ? onStatus(route, calls) : route.fulfill({ json: { completed: false } });
       case `${prefix}/options`:
         ++calls.options;
-        return route.fulfill({ json: options });
+        return onOptions ? onOptions(route) : route.fulfill({ json: options });
       case `${prefix}/complete`:
         calls.posts.push({ body: request.postDataJSON(), headers: request.headers() });
         return onPost ? onPost(route, calls) : route.fulfill({ json: { completed: true } });
@@ -73,10 +73,70 @@ for (const [layout, viewport] of Object.entries({
     await expect(page.getByText('CRM_Core_V2', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: headings.admin })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Далее' })).toHaveCSS('background-color', 'rgb(32, 85, 186)');
+    const context = page.getByRole('complementary', { name: 'Первоначальная настройка CRM' });
+    const work = page.getByRole('main');
+    const steps = context.getByRole('list', { name: 'Шаги настройки' });
+    const admin = steps.getByRole('listitem').filter({ hasText: headings.admin });
+    const company = steps.getByRole('listitem').filter({ hasText: headings.company });
+    await expect(context).toBeVisible();
+    await expect(work.getByRole('heading', { name: headings.admin })).toBeVisible();
+    await expect(admin).toHaveAttribute('aria-current', 'step');
+    await expect(company).toContainText('Предстоит');
+    await expect(steps.getByRole('button')).toHaveCount(0);
+    if (layout === 'desktop') {
+      const sidebar = await context.boundingBox();
+      const main = await work.boundingBox();
+      const header = await page.getByRole('banner').boundingBox();
+      expect(header.height).toBe(60);
+      expect(sidebar.width).toBe(304);
+      expect(sidebar.y).toBe(header.y + header.height);
+      expect(main.x).toBe(sidebar.x + sidebar.width);
+      expect(main.y).toBe(sidebar.y);
+      expect((await company.boundingBox()).y).toBeGreaterThan((await admin.boundingBox()).y);
+      await expect(context).toHaveCSS('background-color', 'rgb(237, 241, 248)');
+      await expect(work).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+      await expect(admin.locator('.setup-step-number')).toHaveCSS('background-color', 'rgb(32, 85, 186)');
+      await expect(context).toHaveCSS('background-image', /linear-gradient/);
+      await expect(work.getByRole('heading', { name: headings.admin })).toHaveCSS('font-size', '34px');
+      await expect(work.locator('.setup-heading-icon')).toHaveCSS('width', '72px');
+      const panel = await work.locator('.setup-panel').boundingBox();
+      const login = await work.getByLabel('Логин', { exact: true }).boundingBox();
+      const actions = work.locator('fieldset .actions');
+      const footer = await actions.boundingBox();
+      expect(panel.x).toBe(348);
+      expect(panel.width).toBe(840);
+      expect(login.x).toBe(panel.x);
+      expect(login.width).toBe(750);
+      expect(footer.width).toBe(panel.width);
+      expect(footer.y + footer.height).toBeLessThan(viewport.height);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(viewport.height);
+      await expect(actions).toHaveCSS('border-top-width', '1px');
+      await expect(actions.getByRole('button', { name: 'Далее' })).toHaveCSS('height', '48px');
+      await expect(actions.getByRole('button', { name: 'Далее' })).toHaveCSS('border-top-left-radius', '8px');
+      for (const control of await work.locator('input, .password-field button').all()) {
+        await expect(control).toHaveCSS('height', '40px');
+        await expect(control).toHaveCSS('border-top-left-radius', '8px');
+      }
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     await fillAdmin(page);
     await next(page);
+    await expect(company).toHaveAttribute('aria-current', 'step');
+    await expect(admin).toContainText('Завершён');
+    if (layout === 'desktop') {
+      for (const field of await work.locator('input, select').all()) {
+        await expect(field).toHaveCSS('height', '40px');
+        await expect(field).toHaveCSS('border-top-left-radius', '8px');
+      }
+      for (const button of await work.locator('fieldset .actions button').all()) {
+        await expect(button).toHaveCSS('height', '48px');
+        await expect(button).toHaveCSS('border-top-left-radius', '8px');
+      }
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    await page.getByRole('button', { name: 'Назад' }).click();
+    await expect(admin).toHaveAttribute('aria-current', 'step');
+    await expect(company).toContainText('Предстоит');
     expect(assets.some(({ path, status }) => path.endsWith('.js') && status === 200)).toBe(true);
     expect(assets.some(({ path, status }) => path.endsWith('.css') && status === 200)).toBe(true);
     expect(errors).toEqual([]);
@@ -117,6 +177,8 @@ test('two steps retain the draft, show field errors and send one explicit POST',
   });
   await expect(page.getByRole('heading', { name: 'Настройка завершена' })).toBeVisible();
   await expect(page.getByText('Вход в систему пока недоступен.')).toBeVisible();
+  await expect(page.getByRole('complementary')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Шаги настройки' })).toHaveCount(0);
   await expect(credential).toHaveCount(0);
   expect(calls.posts).toHaveLength(1);
   expect(calls.posts[0].body).toEqual({
@@ -137,6 +199,8 @@ test('409 closes the wizard and reopening an already configured CRM never loads 
   await readyToPost(page);
   await finish(page).click();
   await expect(page.getByRole('heading', { name: 'CRM уже настроена' })).toBeVisible();
+  await expect(page.getByRole('complementary')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Шаги настройки' })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'CRM уже настроена' })).toBeVisible();
   expect(calls.options).toBe(1);
@@ -150,7 +214,7 @@ test('422 focuses a known field on the previous step and hides unknown details',
   await readyToPost(page);
   await finish(page).click();
   await expect(page.getByLabel('Логин')).toBeFocused();
-  await expect(page.getByText('Проверьте формат логина.')).toBeVisible();
+  await expect(page.getByRole('main').getByText('Проверьте формат логина.')).toBeVisible();
   await expect(page.getByText('internal-db-field')).toHaveCount(0);
 });
 
@@ -160,6 +224,7 @@ test('429 and a definite 503 show errors without automatically sending another r
   await readyToPost(page);
   await finish(page).click();
   await expect(page.getByRole('alert')).toContainText('другая попытка');
+  await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
   expect(calls.posts).toHaveLength(1);
   await finish(page).click();
   await expect(page.getByRole('alert')).toContainText('База данных временно недоступна');
@@ -178,6 +243,7 @@ for (const [name, reply] of Object.entries({
     await readyToPost(page);
     await finish(page).click();
     await expect(page.getByRole('heading', { name: 'Проверка результата настройки' })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('status')).toBeVisible();
     await page.getByRole('button', { name: 'Вернуться к форме' }).click();
     await expect(page.getByLabel('Пароль', { exact: true })).toBeFocused();
     await expect(page.getByLabel('Пароль', { exact: true })).toHaveValue('');
@@ -204,6 +270,7 @@ test('status failure keeps the form closed until a successful retry', async ({ p
     calls.status === 1 ? route.abort() : route.fulfill({ json: { completed: false } }) });
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Настройка недоступна' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
   await expect(page.getByLabel('Логин')).toHaveCount(0);
   expect(calls.options).toBe(0);
   await page.getByRole('button', { name: 'Проверить снова' }).click();
@@ -247,4 +314,65 @@ test('browser back revisits the wizard with a fresh status and empty passwords',
   await expect(page.getByLabel('Подтверждение пароля', { exact: true })).toHaveValue('');
   expect(calls.status).toBe(2);
   expect(calls.posts).toHaveLength(0);
+});
+
+test('password toggles fit inside their inputs, retain keyboard focus and work independently', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/');
+  const password = page.getByLabel('Пароль', { exact: true });
+  const confirmation = page.getByLabel('Подтверждение пароля', { exact: true });
+  for (const [field, name] of [[password, 'Показать пароль'], [confirmation, 'Показать подтверждение пароля']]) {
+    const toggle = page.getByRole('button', { name, exact: true });
+    const inputRect = await field.boundingBox();
+    const toggleRect = await toggle.boundingBox();
+    expect(toggleRect.x).toBeGreaterThan(inputRect.x);
+    expect(toggleRect.x + toggleRect.width).toBeLessThanOrEqual(inputRect.x + inputRect.width);
+    expect(toggleRect.y).toBeGreaterThanOrEqual(inputRect.y);
+    expect(toggleRect.y + toggleRect.height).toBeLessThanOrEqual(inputRect.y + inputRect.height);
+    await expect(field).toHaveCSS('padding-inline-end', '48px');
+  }
+  await password.focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Показать пароль', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Показать пароль', exact: true })).toHaveCSS('outline-width', '3px');
+  await page.keyboard.press('Space');
+  await expect(password).toHaveAttribute('type', 'text');
+  await expect(confirmation).toHaveAttribute('type', 'password');
+  await expect(page.getByRole('button', { name: 'Скрыть пароль', exact: true })).toBeFocused();
+  await page.getByRole('button', { name: 'Показать подтверждение пароля', exact: true }).click();
+  await expect(confirmation).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Скрыть пароль', exact: true }).click();
+  await expect(password).toHaveAttribute('type', 'password');
+  await expect(confirmation).toHaveAttribute('type', 'text');
+});
+
+test('status, options and submission waits are shown in the work area', async ({ page }) => {
+  const status = Promise.withResolvers();
+  const optionsReady = Promise.withResolvers();
+  const post = Promise.withResolvers();
+  await mockApi(page, {
+    onStatus: async (route) => { await status.promise; await route.fulfill({ json: { completed: false } }); },
+    onOptions: async (route) => { await optionsReady.promise; await route.fulfill({ json: options }); },
+    onPost: async (route) => { await post.promise; await route.fulfill({ json: { completed: true } }); },
+  });
+  const work = page.getByRole('main');
+  try {
+    await page.goto('/');
+    await expect(work.getByRole('status')).toContainText('Проверяем состояние установки');
+    status.resolve();
+    await expect(work.getByRole('status')).toContainText('Загружаем справочники');
+    optionsReady.resolve();
+    await fillAdmin(page);
+    await next(page);
+    await fillCompany(page);
+    await finish(page).click();
+    await expect(work.getByRole('status')).toContainText('Сохраняем настройки');
+    await expect(finish(page)).toBeDisabled();
+    post.resolve();
+    await expect(work.getByRole('heading', { name: 'Настройка завершена' })).toBeVisible();
+  } finally {
+    status.resolve();
+    optionsReady.resolve();
+    post.resolve();
+  }
 });
