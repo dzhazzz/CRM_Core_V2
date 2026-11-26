@@ -44,7 +44,7 @@ node tools/docker-tests/run.mjs --context desktop-linux --installation-id $env:T
 | `frontend` | HTTP-проверки через адрес приложения в тестовой сети. При `--proxy caddy` запросы идут через Caddy, запущенный с `CRM_DOMAIN=http://caddy`. |
 | `browser` | Playwright на тестовом хосте через проверенный loopback-порт тестового приложения. Требует установленных devDependencies и браузеров Playwright. Использует режим `external-proxy`. |
 | `connections` | Проверки подключений Backend к тестовым PostgreSQL и Redis. |
-| `schema` | Проверки запуска на временных копиях. Заранее подготовьте шаблоны `crm_test_bootstrap` с историей до `000000` и `crm_test_template` с историей до `000001`. Оставьте шаблоны без активных соединений. |
+| `schema` | Проверки запуска на временных копиях. Заранее подготовьте шаблоны `crm_test_bootstrap` с историей до `000000` и `crm_test_template` с историей до `000002`. Оставьте шаблоны без активных соединений. |
 | `setup` | Проверка первоначальной настройки через прямой HTTP-вход изолированного процесса Backend. Скрипт создаёт временную базу `crm_test_setup_run` из чистого `crm_test_template`. Проверка всех трёх HTTP-входов одновременно требует отдельного тестового прогона. |
 | `recovery` | Проверка восстановления соединений после остановки тестовых PostgreSQL и Redis. Запускайте только с явным разрешением на прерывание сервисов и флагом `--allow-interruption`. Скрипт восстанавливает исходно запущенные контейнеры после успеха, ошибки или `Ctrl+C`. |
 
@@ -111,7 +111,7 @@ docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml
    docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml exec --user postgres postgres psql -h postgres -p 5432 -U postgres -d crm_core -W -c 'SELECT 1;'
    docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml exec redis redis-cli --user имя_оператора --askpass PING
    ```
-3. Подготовьте роль `crm_app` по [инструкции по секретам](secrets/README.md). По [инструкции по миграциям](../docs/POSTGRESQL-MIGRATIONS.md) выполните bootstrap `000000`, установите пароль `crm_migrator` и вручную примените `000001`. Повторно проверьте результат до запуска CRM Application.
+3. Подготовьте роль `crm_app` по [инструкции по секретам](secrets/README.md). По [инструкции по миграциям](../docs/POSTGRESQL-MIGRATIONS.md) выполните bootstrap `000000`, установите пароль `crm_migrator` и вручную примените `000001` и `000002`. Повторно проверьте версию схемы `2` до запуска CRM Application.
 4. Запустите приложение, а затем Caddy в режиме A:
 
    ```sh

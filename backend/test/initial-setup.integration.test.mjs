@@ -7,7 +7,7 @@ import test from 'node:test';
 import { promisify } from 'node:util';
 import pg from 'pg';
 
-// A disposable, uninitialized 000001 database. The app may be reached through Caddy.
+// A disposable, uninitialized 000002 database. The app may be reached through Caddy.
 const enabled = Boolean(process.env.CRM_TEST_SETUP_URL);
 const databaseOffline = process.env.CRM_TEST_SETUP_DATABASE_OFFLINE === '1';
 const prefix = '/api/v1/initial-setup';

@@ -137,7 +137,7 @@ async function main() {
     assert.deepEqual(leftover.rows, [], 'Found leftover test databases. Review their ownership before cleanup');
     abort.signal.throwIfAborted();
     if (suite === 'setup') {
-      await verifyTemplate(password, template, [0, 1]);
+      await verifyTemplate(password, template, [0, 1, 2]);
       await setupTest(admin);
     }
   }, () => admin.end(), 'Test and admin connection cleanup failed');
@@ -156,7 +156,7 @@ async function runTest(password) {
       });
     case 'schema':
       await verifyTemplate(password, bootstrap, [0]);
-      await verifyTemplate(password, template, [0, 1]);
+      await verifyTemplate(password, template, [0, 1, 2]);
       return test('backend/test/schema-startup.integration.test.mjs', {
         CRM_TEST_SCHEMA_STARTUP: '1', CRM_PG_DATABASE: template,
         CRM_TEST_SCHEMA_BOOTSTRAP_DATABASE: bootstrap, CRM_TEST_SCHEMA_ADMIN_PASSWORD_FILE: adminPassword,

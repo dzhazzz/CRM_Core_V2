@@ -49,18 +49,18 @@ Auth API работает в том же origin по HTTPS в production и бр
 
 Разрешены не более двух параллельных операций Argon2id на процесс, без очереди. При занятости обоих слотов Backend отвечает `429 auth_busy`. Тело входа ограничено 4 КиБ до JSON-разбора. Рекомендуется ограничить поток до 4096 байт даже без `Content-Length`, принимать только несжатый JSON в UTF-8 и ограничить чтение пятью секундами. Порядок парсеров должен сохранять контракт веб-мастера и обработку остальных маршрутов.
 
-## 6. Предлагаемая схема PostgreSQL
+## 6. Схема PostgreSQL
 
-Для базовой аутентификации предусмотрена только миграция `000002`. Версии `000000` и `000001` и существующие учётные записи сохраняются. Администратор применяет миграцию вручную. Релиз с аутентификацией обновляет ожидаемую версию Backend до `2` и проверяет её до открытия HTTP-порта. См. [порядок системных миграций](POSTGRESQL-MIGRATIONS.md).
+Миграция [`000002__authentication_schema.sql`](../backend/migrations/sql/000002__authentication_schema.sql) добавляет схему аутентификации. Версии `000000` и `000001` и существующие учётные записи сохраняются. Администратор применяет миграцию вручную. Backend требует точную версию схемы `2` до открытия HTTP-порта. См. [порядок системных миграций](POSTGRESQL-MIGRATIONS.md).
 
 | Объект | Минимальные поля и ограничения |
 |---|---|
 | `crm.users.auth_version` | `bigint NOT NULL DEFAULT 1 CHECK (auth_version > 0)`. Существующие записи получают версию 1. |
-| `crm.auth_sessions` | `user_id uuid PRIMARY KEY` и внешний ключ к `crm.users(id)` с `ON UPDATE RESTRICT` и `ON DELETE RESTRICT`. `auth_version bigint NOT NULL` с положительной версией. `token_digest bytea NOT NULL UNIQUE` с проверкой длины 32 байта. `expires_at timestamptz NOT NULL` с индексом для очистки. |
+| `crm.auth_sessions` | `user_id uuid PRIMARY KEY` и внешний ключ к `crm.users(id)` с `ON UPDATE RESTRICT` и `ON DELETE RESTRICT`. `auth_version bigint NOT NULL CHECK (auth_version > 0)`. `token_digest bytea NOT NULL UNIQUE CHECK (octet_length(token_digest) = 32)`. `expires_at timestamptz NOT NULL`, индекс `auth_sessions_expires_at_idx` по этому столбцу. |
 
-Первичный ключ ограничивает таблицу одной строкой на пользователя. При входе `INSERT … ON CONFLICT (user_id) DO UPDATE` заменяет дайджест, версию и срок атомарно. Срок устанавливается от времени PostgreSQL при записи. Для проверки используется соединение с `crm.users` по `user_id`, совпадение версий, `status = 'active'` и срок строго позже времени проверки. См. [атомарную запись по конфликту в PostgreSQL 17](https://www.postgresql.org/docs/17/sql-insert.html).
+Первичный ключ ограничивает таблицу одной строкой на пользователя. При будущей реализации входа `INSERT … ON CONFLICT (user_id) DO UPDATE` будет атомарно заменять дайджест, версию и срок. Срок устанавливается от времени PostgreSQL при записи. Для проверки используется соединение с `crm.users` по `user_id`, совпадение версий, `status = 'active'` и срок строго позже времени проверки. См. [атомарную запись по конфликту в PostgreSQL 17](https://www.postgresql.org/docs/17/sql-insert.html).
 
-Для `crm_app` предлагается сохранить существующие права, добавить `SELECT` только на необходимые столбцы `crm.users` (`id`, `login`, `display_name`, `status`, `password_hash`, `auth_version`) и узкий `UPDATE (auth_version)`, необходимый для блокирующего `SELECT … FOR UPDATE`. На `crm.auth_sessions` выдать `SELECT`, `INSERT` и `DELETE`. Право `UPDATE` ограничить столбцами `auth_version`, `token_digest` и `expires_at`. Права на удаление пользователей, смену пароля, деактивацию, управление ролями или историю миграций в `000002` не добавляются. Точные DDL и Grants проверяются при согласовании миграции. См. [требования PostgreSQL 17 к блокирующему SELECT](https://www.postgresql.org/docs/17/sql-select.html).
+Владельцем новых объектов является `crm_owner`. Миграция сохраняет права веб-мастера и выдаёт `crm_app` право `SELECT` на `crm.users.id`, `login`, `display_name`, `status`, `password_hash`, `auth_version` и `UPDATE (auth_version)` для блокирующего `SELECT … FOR UPDATE`. На `crm.auth_sessions` выданы `SELECT`, `INSERT` и `DELETE`. Право `UPDATE` ограничено столбцами `auth_version`, `token_digest` и `expires_at`. Права на удаление пользователей, смену пароля, деактивацию, управление ролями или историю миграций в `000002` не добавляются. См. [требования PostgreSQL 17 к блокирующему SELECT](https://www.postgresql.org/docs/17/sql-select.html).
 
 ## 7. Транзакции и неопределённый результат
 

@@ -115,7 +115,7 @@ async function expectRefusal(database, reason, options = {}) {
   });
 }
 
-// On an isolated cluster, configure CRM_PG_DATABASE at 000001 and
+// On an isolated cluster, configure CRM_PG_DATABASE at 000002 and
 // CRM_TEST_SCHEMA_BOOTSTRAP_DATABASE at 000000 using the manual migrations.
 // Keep both templates idle and set CRM_TEST_SCHEMA_ADMIN_PASSWORD_FILE for postgres.
 test('Backend startup against the PostgreSQL system schema', { skip: !enabled, timeout: 120000 }, async (t) => {
@@ -177,24 +177,25 @@ test('Backend startup against the PostgreSQL system schema', { skip: !enabled, t
     assert.deepEqual(await history(client), before);
     assert.deepEqual((await client.query("SELECT to_regclass('crm.schema_version') IS NULL AS missing")).rows, [{ missing: true }]);
   }));
-  await t.test('000001 starts before initial setup and changes no data', () => variant(config.database, undefined, async (name, client) => {
+  await t.test('000002 starts before initial setup and changes no data', () => variant(config.database, undefined, async (name, client) => {
     const state = 'SELECT * FROM crm.installation_state';
     const before = await client.query(state);
     assert.deepEqual(before.rows, [{ id: 1, first_admin_user_id: null, company_id: null, completed_at: null }]);
     const applied = await history(client);
+    assert.deepEqual(applied.map(({ version }) => version), [0, 1, 2]);
     await expectStartup(name);
     assert.deepEqual((await client.query(state)).rows, before.rows);
     assert.deepEqual(await history(client), applied);
   }));
-  await t.test('000001 starts after initial setup', () => variant(config.database, finishSetup, (name) => expectStartup(name)));
+  await t.test('000002 starts after initial setup', () => variant(config.database, finishSetup, (name) => expectStartup(name)));
 
   for (const [label, change, reason] of [
-    ['version 0', 'CREATE OR REPLACE VIEW crm.schema_version AS SELECT 0 AS version', 'startup_schema_incompatible'],
-    ['newer version', 'CREATE OR REPLACE VIEW crm.schema_version AS SELECT 2 AS version', 'startup_schema_incompatible'],
+    ['version 1', 'CREATE OR REPLACE VIEW crm.schema_version AS SELECT 1 AS version', 'startup_schema_incompatible'],
+    ['newer version', 'CREATE OR REPLACE VIEW crm.schema_version AS SELECT 3 AS version', 'startup_schema_incompatible'],
     ['null version', 'CREATE OR REPLACE VIEW crm.schema_version AS SELECT NULL::int AS version', 'startup_schema_incompatible'],
-    ['no version row', 'CREATE OR REPLACE VIEW crm.schema_version AS SELECT 1 AS version WHERE false', 'startup_schema_incompatible'],
-    ['multiple version rows', 'CREATE OR REPLACE VIEW crm.schema_version AS SELECT 1 AS version UNION ALL SELECT 1', 'startup_schema_incompatible'],
-    ['text version', "DROP VIEW crm.schema_version; CREATE VIEW crm.schema_version AS SELECT '1'::text AS version; GRANT SELECT ON crm.schema_version TO crm_app", 'startup_schema_incompatible'],
+    ['no version row', 'CREATE OR REPLACE VIEW crm.schema_version AS SELECT 2 AS version WHERE false', 'startup_schema_incompatible'],
+    ['multiple version rows', 'CREATE OR REPLACE VIEW crm.schema_version AS SELECT 2 AS version UNION ALL SELECT 2', 'startup_schema_incompatible'],
+    ['text version', "DROP VIEW crm.schema_version; CREATE VIEW crm.schema_version AS SELECT '2'::text AS version; GRANT SELECT ON crm.schema_version TO crm_app", 'startup_schema_incompatible'],
     ['missing installation row', 'DELETE FROM crm.installation_state WHERE id = 1', 'startup_installation_invalid'],
     ['inconsistent installation row', `
       ALTER TABLE crm.installation_state DROP CONSTRAINT installation_completion_shape;
@@ -213,7 +214,7 @@ test('Backend startup against the PostgreSQL system schema', { skip: !enabled, t
     `, 'startup_schema_check_failed'],
   ]) {
     await t.test(`startup refuses ${label}`, () => variant(config.database, change, (name) => {
-      return expectRefusal(name, reason, { CRM_PG_SCHEMA_VERSION: '2' });
+      return expectRefusal(name, reason, { CRM_PG_SCHEMA_VERSION: '1' });
     }));
   }
 
