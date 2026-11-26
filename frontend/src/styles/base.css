@@ -318,7 +318,7 @@ button, input, select { font: inherit; }
 
 .setup-result > .description { margin-block-start: 12px; font-size: 14px; }
 
-.setup-result--success .actions {
+.setup-result .actions {
   margin-block-start: 8px;
   padding-block-start: 7px;
   border-block-start: 1px solid var(--border);
