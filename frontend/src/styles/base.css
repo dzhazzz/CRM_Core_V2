@@ -318,6 +318,12 @@ button, input, select { font: inherit; }
 
 .setup-result > .description { margin-block-start: 12px; font-size: 14px; }
 
+.setup-result--success .actions {
+  margin-block-start: 8px;
+  padding-block-start: 7px;
+  border-block-start: 1px solid var(--border);
+}
+
 @media (max-width: 680px) {
   .product { padding-inline: 16px; }
   .setup-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }

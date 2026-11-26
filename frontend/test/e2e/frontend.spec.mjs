@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { join } from 'node:path';
 
 const prefix = '/api/v1/initial-setup';
 const options = { languages: ['ru'], currencies: ['RUB', 'EUR'], timeZones: ['UTC', 'Europe/Moscow'] };
@@ -176,7 +177,20 @@ test('two steps retain the draft, show field errors and send one explicit POST',
     button.click();
   });
   await expect(page.getByRole('heading', { name: 'Настройка завершена' })).toBeVisible();
-  await expect(page.getByText('Вход в систему пока недоступен.')).toBeVisible();
+  await expect(page.getByText('Войдите в CRM, чтобы начать работу.')).toBeVisible();
+  const continueButton = page.getByRole('button', { name: 'Перейти ко входу' });
+  const actions = page.locator('.setup-result .actions');
+  await expect(actions).toHaveCSS('border-block-start-width', '1px');
+  await expect(actions).toHaveCSS('border-block-start-color', 'rgb(226, 226, 226)');
+  await expect(continueButton).toHaveCSS('height', '48px');
+  const panelRect = await actions.boundingBox();
+  const buttonRect = await continueButton.boundingBox();
+  expect(buttonRect.x + buttonRect.width).toBeCloseTo(panelRect.x + panelRect.width);
+  const screenshots = process.env.CRM_AUTH_SCREENSHOTS_DIR;
+  if (screenshots && test.info().project.name === 'chromium') {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.screenshot({ path: join(screenshots, '08-setup-complete.png'), animations: 'disabled' });
+  }
   await expect(page.getByRole('complementary')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Шаги настройки' })).toHaveCount(0);
   await expect(credential).toHaveCount(0);
@@ -189,6 +203,9 @@ test('two steps retain the draft, show field errors and send one explicit POST',
   expect(calls.posts[0].headers['content-type']).toBe('application/json');
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
   expect(await context.cookies()).toEqual([]);
+  await page.route('**/api/v1/auth/session', (route) => error(route, 401, 'session_required'));
+  await continueButton.click();
+  await expect(page.getByRole('heading', { name: 'Вход в CRM' })).toBeVisible();
 });
 
 test('409 closes the wizard and reopening an already configured CRM never loads options', async ({ page }) => {
@@ -201,8 +218,9 @@ test('409 closes the wizard and reopening an already configured CRM never loads 
   await expect(page.getByRole('heading', { name: 'CRM уже настроена' })).toBeVisible();
   await expect(page.getByRole('complementary')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Шаги настройки' })).toHaveCount(0);
+  await page.route('**/api/v1/auth/session', (route) => error(route, 401, 'session_required'));
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'CRM уже настроена' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Вход в CRM' })).toBeVisible();
   expect(calls.options).toBe(1);
   expect(calls.posts).toHaveLength(1);
 });
@@ -269,11 +287,10 @@ test('status failure keeps the form closed until a successful retry', async ({ p
   const calls = await mockApi(page, { onStatus: (route, calls) =>
     calls.status === 1 ? route.abort() : route.fulfill({ json: { completed: false } }) });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Настройка недоступна' })).toBeVisible();
-  await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'CRM временно недоступна' })).toBeVisible();
   await expect(page.getByLabel('Логин')).toHaveCount(0);
   expect(calls.options).toBe(0);
-  await page.getByRole('button', { name: 'Проверить снова' }).click();
+  await page.getByRole('button', { name: 'Повторить проверку' }).click();
   await expect(page.getByRole('heading', { name: headings.admin })).toBeVisible();
 });
 
@@ -358,7 +375,7 @@ test('status, options and submission waits are shown in the work area', async ({
   const work = page.getByRole('main');
   try {
     await page.goto('/');
-    await expect(work.getByRole('status')).toContainText('Проверяем состояние установки');
+    await expect(work.getByRole('status')).toContainText('Проверяем состояние системы');
     status.resolve();
     await expect(work.getByRole('status')).toContainText('Загружаем справочники');
     optionsReady.resolve();

@@ -1,3 +1,5 @@
+import { loginError, passwordError } from '../../api/credentials';
+
 export const inputFields = ['login', 'displayName', 'password', 'companyName', 'language', 'baseCurrency', 'timeZone'] as const;
 export type InputField = typeof inputFields[number];
 export type SetupInput = Record<InputField, string>;
@@ -30,26 +32,21 @@ export function validate(values: Values, options: Options, fields: readonly Form
   const errors: Errors = {};
   for (const field of fields) {
     const raw = values[field];
+    if (field === 'login' || field === 'password') {
+      const error = field === 'login' ? loginError(raw) : passwordError(raw);
+      if (error) errors[field] = error;
+      continue;
+    }
     if (!raw) {
       errors[field] = 'required';
     } else if (/[\p{Cc}\p{Cs}]/u.test(raw)) {
       errors[field] = 'invalid_character';
     } else {
       switch (field) {
-        case 'login':
-          if (raw.length < 3 || raw.length > 64) errors[field] = 'invalid_length';
-          else if (!/^[a-z0-9][a-z0-9._-]{2,63}$/.test(raw)) errors[field] = 'invalid_format';
-          break;
         case 'displayName':
         case 'companyName': {
           const length = [...raw.normalize('NFC').trim()].length;
           if (!length || length > (field === 'displayName' ? 128 : 200)) errors[field] = 'invalid_length';
-          break;
-        }
-        case 'password': {
-          const value = raw.normalize('NFC');
-          const length = [...value].length;
-          if (length < 15 || length > 128 || new TextEncoder().encode(value).length > 512) errors[field] = 'invalid_length';
           break;
         }
         case 'confirmPassword':

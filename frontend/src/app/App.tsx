@@ -1,6 +1,11 @@
+import { useCallback } from 'react';
 import { SetupWizard } from '../features/initial-setup/SetupWizard';
+import { AuthorizedArea, AuthUnavailable, AuthWait, LoginForm } from '../features/auth/AuthScreen';
+import { useAuthentication } from '../features/auth/useAuthentication';
 
 export function App() {
+  const { state, check, signIn, signOut } = useAuthentication();
+  const continueToLogin = useCallback(() => void check('session'), [check]);
   return (
     <div className="shell">
       <header className="product">
@@ -13,7 +18,14 @@ export function App() {
         </svg>
         <span>CRM_Core_V2</span>
       </header>
-      <SetupWizard />
+      {state.phase === 'checking' && <AuthWait outcome={
+        state.check === 'login' || state.check === 'logout' ? state.check : undefined
+      } />}
+      {state.phase === 'unavailable' && <AuthUnavailable onRetry={() => void check(state.check)} />}
+      {state.phase === 'setup' && <SetupWizard onContinue={continueToLogin} />}
+      {state.phase === 'login' && <LoginForm pending={Boolean(state.pending)} feedback={state.feedback} signIn={signIn} />}
+      {state.phase === 'authorized' && <AuthorizedArea name={state.session.user.displayName}
+        feedback={state.feedback} onLogout={() => void signOut()} />}
     </div>
   );
 }

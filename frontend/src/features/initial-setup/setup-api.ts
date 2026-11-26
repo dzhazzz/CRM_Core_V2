@@ -1,5 +1,6 @@
 import { fieldCodes, inputFields } from './setup-validation';
 import type { Errors, FieldCode, InputField, Options, SetupInput } from './setup-validation';
+import { isJson, isRecord as record, requestOptions, withinRequestBudget } from '../../api/transport';
 
 const prefix = '/api/v1/initial-setup';
 const timeouts = { status: 15_000, options: 15_000, complete: 30_000, reconcile: 15_000 };
@@ -13,10 +14,6 @@ const statuses = {
 export type ErrorCode = keyof typeof statuses | 'unverified_response';
 type Failure = { ok: false; code: ErrorCode; fields?: Errors };
 type Result<T> = { ok: true; value: T } | Failure;
-
-function record(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
 
 function contains<T extends string>(values: readonly T[], value: unknown): value is T {
   return typeof value === 'string' && (values as readonly string[]).includes(value);
@@ -63,40 +60,25 @@ async function request<T>(
   action: 'status' | 'options' | 'complete', timeout: number, check: (body: unknown) => body is T,
   signal?: AbortSignal, input?: SetupInput,
 ): Promise<Result<T>> {
-  const controller = new AbortController();
-  const abort = () => controller.abort();
-  if (signal?.aborted) abort();
-  signal?.addEventListener('abort', abort, { once: true });
-  const timer = setTimeout(abort, timeout);
-  const cancelled = new Promise<never>((_resolve, reject) => {
-    if (controller.signal.aborted) reject(new Error('Request cancelled'));
-    else controller.signal.addEventListener('abort', () => reject(new Error('Request cancelled')), { once: true });
-  });
   try {
-    const exchange = async (): Promise<Result<T>> => {
-      if (controller.signal.aborted) return { ok: false, code: 'unverified_response' };
+    return await withinRequestBudget<Result<T>>(timeout, signal, async (requestSignal) => {
       const response = await fetch(`${prefix}/${action}`, {
-        mode: 'same-origin', credentials: 'same-origin', cache: 'no-store', redirect: 'error',
-        signal: controller.signal,
+        ...requestOptions, signal: requestSignal,
         ...(input && {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-CRM-Setup': '1' },
           body: JSON.stringify(Object.fromEntries(inputFields.map((field) => [field, input[field]]))),
         }),
       });
-      if (response.redirected || response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+      if (response.redirected || !isJson(response)) {
         return { ok: false, code: 'unverified_response' };
       }
       const body: unknown = await response.json();
       if (response.status !== 200) return failure(response.status, body);
       return check(body) ? { ok: true, value: body } : { ok: false, code: 'unverified_response' };
-    };
-    return await Promise.race([exchange(), cancelled]);
+    });
   } catch {
     return { ok: false, code: 'unverified_response' };
-  } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener('abort', abort);
   }
 }
 

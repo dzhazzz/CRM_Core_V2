@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import type { FormEvent } from 'react';
-import { flushSync } from 'react-dom';
 import { Button } from '../../ui/Button';
 import { Notice } from '../../ui/Notice';
 import { AdminStep } from './AdminStep';
@@ -17,7 +16,7 @@ function deviceZone() {
   return new Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
 }
 
-export function SetupWizard() {
+export function SetupWizard({ onContinue }: { onContinue: () => void }) {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const request = useRef<AbortController | null>(null);
   const submitting = useRef(false);
@@ -29,48 +28,37 @@ export function SetupWizard() {
     return controller;
   }, []);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (statusChecked = false) => {
     const controller = nextRequest();
     submitting.current = false;
     dispatch({ type: 'reset' });
-    const status = await getStatus(controller.signal);
-    if (request.current !== controller) return;
-    if (!status.ok) {
-      dispatch({ type: 'offline', message: status.code });
-    } else if (status.value.completed) {
-      dispatch({ type: 'finish', phase: 'completed' });
-    } else {
-      dispatch({ type: 'phase', phase: 'options' });
-      const options = await getOptions(controller.signal);
+    if (!statusChecked) {
+      const status = await getStatus(controller.signal);
       if (request.current !== controller) return;
-      if (options.ok) dispatch({ type: 'ready', options: options.value, deviceZone: deviceZone() });
-      else if (options.code === 'setup_completed') dispatch({ type: 'finish', phase: 'completed' });
-      else dispatch({ type: 'offline', message: options.code });
+      if (!status.ok) {
+        dispatch({ type: 'offline', message: status.code });
+        return;
+      }
+      if (status.value.completed) {
+        onContinue();
+        return;
+      }
     }
-  }, [nextRequest]);
+    dispatch({ type: 'phase', phase: 'options' });
+    const options = await getOptions(controller.signal);
+    if (request.current !== controller) return;
+    if (options.ok) dispatch({ type: 'ready', options: options.value, deviceZone: deviceZone() });
+    else if (options.code === 'setup_completed') onContinue();
+    else dispatch({ type: 'offline', message: options.code });
+  }, [nextRequest, onContinue]);
 
   useEffect(() => {
-    const cancel = () => {
+    void load(true);
+    return () => {
       const active = request.current;
       request.current = null;
       active?.abort();
       submitting.current = false;
-    };
-    const leaving = () => {
-      cancel();
-      // Clear the live DOM before the browser can cache the document.
-      flushSync(() => dispatch({ type: 'reset' }));
-    };
-    const restored = (event: PageTransitionEvent) => {
-      if (event.persisted) void load();
-    };
-    window.addEventListener('pagehide', leaving);
-    window.addEventListener('pageshow', restored);
-    void load();
-    return () => {
-      cancel();
-      window.removeEventListener('pagehide', leaving);
-      window.removeEventListener('pageshow', restored);
     };
   }, [load]);
 
@@ -156,7 +144,7 @@ export function SetupWizard() {
         </>;
       case 'success':
       case 'completed':
-        return <SetupResult success={state.phase === 'success'} />;
+        return <SetupResult success={state.phase === 'success'} onContinue={onContinue} />;
     }
 
     const admin = state.step === 'admin';
