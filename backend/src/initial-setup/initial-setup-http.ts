@@ -1,12 +1,12 @@
 import { HttpException } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { RawJsonFailure, readRawJson } from '../security/raw-json.js';
 
 export const SETUP_PATH = '/api/v1/initial-setup';
 export const SETUP_COMPLETE_ACTION = 'complete';
 const SETUP_COMPLETE_PATH = `${SETUP_PATH}/${SETUP_COMPLETE_ACTION}`;
 const MAX_BODY_BYTES = 8192;
-const BODY_TIMEOUT_MS = 5000;
 const JSON_TYPE = /^application\/json(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?$/i;
 
 const statuses = {
@@ -26,17 +26,23 @@ export class SetupFailure extends HttpException {
   }
 }
 
-export function registerHttpBodyParsers(app: INestApplication): void {
+export function registerHttpBodyParsers(
+  app: INestApplication,
+  rawRoutes: readonly { method: 'get' | 'post'; path: string }[] = [],
+): void {
   if (!('useBodyParser' in app) || typeof app.useBodyParser !== 'function') {
     throw new Error('NestJS Express body parsers are unavailable');
   }
   const rawRequests = new WeakSet<IncomingMessage>();
   // Match with the same Express router as the controller, including aliases
   // that the controller must reject before anything reads their body.
-  app.getHttpAdapter().post(SETUP_COMPLETE_PATH, (request: IncomingMessage, _response: ServerResponse, next) => {
-    rawRequests.add(request);
-    next?.();
-  });
+  const adapter = app.getHttpAdapter();
+  for (const { method, path } of [{ method: 'post' as const, path: SETUP_COMPLETE_PATH }, ...rawRoutes]) {
+    adapter[method](path, (request: IncomingMessage, _response: ServerResponse, next) => {
+      rawRequests.add(request);
+      next?.();
+    });
+  }
 
   const parseOtherBodies = (mediaType: string) =>
     (request: IncomingMessage & { is(type: string): string | false | null }) =>
@@ -69,79 +75,11 @@ export function checkSetupPost(request: IncomingMessage): void {
   }
 }
 
-function readBody(request: IncomingMessage): Promise<Buffer> {
-  if (request.destroyed || request.readableEnded) {
-    return Promise.reject(new SetupFailure('invalid_request'));
-  }
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    let size = 0;
-    const timer = setTimeout(() => fail('request_timeout'), BODY_TIMEOUT_MS);
-    function cleanup() {
-      clearTimeout(timer);
-      request.off('data', data);
-      request.off('end', end);
-      request.off('close', interrupted);
-      request.off('error', interrupted);
-    }
-    function fail(code: 'request_timeout' | 'payload_too_large' | 'invalid_request') {
-      cleanup();
-      request.pause();
-      reject(new SetupFailure(code));
-    }
-    function interrupted() { fail('invalid_request'); }
-    function data(chunk: Buffer) {
-      size += chunk.byteLength;
-      if (size > MAX_BODY_BYTES) {
-        fail('payload_too_large');
-        return;
-      }
-      chunks.push(chunk);
-    }
-    function end() {
-      cleanup();
-      resolve(Buffer.concat(chunks, size));
-    }
-    request.on('data', data);
-    request.once('end', end);
-    request.once('close', interrupted);
-    request.once('error', interrupted);
-  });
-}
-
 export async function readSetupJson(request: IncomingMessage): Promise<unknown> {
-  const body = await readBody(request);
-  let text: string;
-  let value: unknown;
   try {
-    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(body);
-    value = JSON.parse(text);
-  } catch {
-    throw new SetupFailure('invalid_json');
-  } finally {
-    body.fill(0);
+    return await readRawJson(request, MAX_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof RawJsonFailure) throw new SetupFailure(error.code);
+    throw error;
   }
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    throw new SetupFailure('invalid_request');
-  }
-  // JSON.parse validates syntax. Scan structural tokens only to recover duplicate top-level keys.
-  const keys = new Set<string>();
-  let depth = 0;
-  let nextIsKey = false;
-  for (const [token] of text.matchAll(/"(?:[^"\\]|\\[\s\S])*"|[{}\[\],:]/g)) {
-    if (token === '{' || token === '[') {
-      depth++;
-      if (depth === 1) nextIsKey = true;
-    } else if (token === '}' || token === ']') {
-      depth--;
-    } else if (depth === 1 && token === ',') {
-      nextIsKey = true;
-    } else if (depth === 1 && nextIsKey && token.startsWith('"')) {
-      const key = JSON.parse(token) as string;
-      if (keys.has(key)) throw new SetupFailure('duplicate_field');
-      keys.add(key);
-      nextIsKey = false;
-    }
-  }
-  return value;
 }

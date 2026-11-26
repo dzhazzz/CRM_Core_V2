@@ -113,8 +113,9 @@ async function setupTest(admin) {
           'Isolated test app exited before HTTP startup');
       }
       assert.ok(ready, 'Isolated test app did not open HTTP');
-      await test('backend/test/initial-setup.integration.test.mjs', {
+      await test(suite === 'auth' ? 'backend/test/auth.integration.test.mjs' : 'backend/test/initial-setup.integration.test.mjs', {
         CRM_PG_DATABASE: setup,
+        CRM_TEST_AUTH_URL: url,
         CRM_TEST_SETUP_URL: url,
         CRM_TEST_SETUP_DIRECT_URL: url,
         CRM_TEST_SETUP_ADMIN_FILE: adminPassword,
@@ -136,12 +137,12 @@ async function main() {
       [setup, 'crm_startup_']);
     assert.deepEqual(leftover.rows, [], 'Found leftover test databases. Review their ownership before cleanup');
     abort.signal.throwIfAborted();
-    if (suite === 'setup') {
+    if (suite === 'setup' || suite === 'auth') {
       await verifyTemplate(password, template, [0, 1, 2]);
       await setupTest(admin);
     }
   }, () => admin.end(), 'Test and admin connection cleanup failed');
-  if (suite !== 'setup') await runTest(password);
+  if (suite !== 'setup' && suite !== 'auth') await runTest(password);
 }
 
 async function runTest(password) {

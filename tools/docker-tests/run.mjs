@@ -30,7 +30,7 @@ const { values: options } = parseArgs({ options: {
 assert.ok(options.context, 'Provide the local Docker context with --context');
 assert.match(options['installation-id'] ?? '', uuidV4, 'Provide the expected test UUIDv4 with --installation-id');
 assert.ok(['external-proxy', 'caddy'].includes(options.proxy), 'Unknown proxy mode');
-assert.ok(['frontend', 'browser', 'connections', 'schema', 'setup', 'recovery'].includes(options.suite), 'Unknown test suite');
+assert.ok(['frontend', 'browser', 'connections', 'schema', 'setup', 'auth', 'recovery'].includes(options.suite), 'Unknown test suite');
 if (options.suite === 'recovery') assert.ok(options['allow-interruption'], 'Recovery requires explicit --allow-interruption');
 if (options.suite === 'browser') assert.equal(options.proxy, 'external-proxy', 'Browser suite uses the published test loopback port');
 
@@ -225,11 +225,13 @@ async function preflight(before, platformInspect) {
   }
   assert.equal(containerEnv(running.postgres).POSTGRES_DB, app.CRM_PG_DATABASE, 'PostgreSQL database setting differs');
   const actualApp = containerEnv(running.app);
+  assert.equal(actualApp.CRM_PUBLIC_ORIGIN, app.CRM_PUBLIC_ORIGIN, 'Running app origin differs');
   for (const key of Object.keys(app).filter(key => /^CRM_(PG|REDIS)_/.test(key))) {
     assert.equal(actualApp[key], app[key], `Running app configuration differs for ${key}`);
   }
   console.log(`Verified ${project}, ${options.proxy}, image ${appImage.id}`);
-  return { running, secrets, database: app.CRM_PG_DATABASE, appImage, appPorts: config.services.app.ports };
+  return { running, secrets, database: app.CRM_PG_DATABASE, publicOrigin: app.CRM_PUBLIC_ORIGIN, appImage,
+    appPorts: config.services.app.ports };
 }
 
 function requireNotInterrupted() {
@@ -292,6 +294,7 @@ async function runSuite(fixture, state, journal) {
     '--label', `${installationLabel}=${options['installation-id']}`,
     '--label', `${runLabel}=${runId}`,
     '--env', `CRM_PG_DATABASE=${fixture.database}`,
+    '--env', `CRM_PUBLIC_ORIGIN=${fixture.publicOrigin}`,
     '--env', `CRM_TEST_BASE_URL=${options.proxy === 'caddy' ? 'http://caddy' : 'http://app:3000'}`,
     ...bind(join(root, 'backend', 'test'), '/app/backend/test'),
     ...bind(join(root, 'frontend', 'test'), '/app/frontend/test'),

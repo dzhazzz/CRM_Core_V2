@@ -12,6 +12,7 @@ services:
     restart: "no"
     stop_grace_period: 10s
     environment:
+      CRM_PUBLIC_ORIGIN: "${CRM_PUBLIC_ORIGIN:?Set CRM_PUBLIC_ORIGIN to the browser-facing HTTPS origin}"
       CRM_PG_HOST: postgres
       CRM_PG_PORT: "5432"
       CRM_PG_DATABASE: "${POSTGRES_DB:-crm_core}"

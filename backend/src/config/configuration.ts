@@ -26,6 +26,14 @@ export interface RedisConfig {
 
 export class ConfigurationError extends Error {}
 
+function publicOrigin(value: string | undefined): string {
+  const origin = URL.parse(value ?? '');
+  if (!origin || origin.protocol !== 'https:' || origin.origin !== value) {
+    throw new ConfigurationError('CRM_PUBLIC_ORIGIN must be a canonical HTTPS origin');
+  }
+  return value;
+}
+
 export function loadConfiguration(env: NodeJS.ProcessEnv = process.env) {
   // ioredis protocol debug output can include the arguments to AUTH.
   const debugTemplates = env.DEBUG?.split(/[\s,]+/).filter(Boolean) ?? [];
@@ -108,5 +116,5 @@ export function loadConfiguration(env: NodeJS.ProcessEnv = process.env) {
     commandTimeout: integer('CRM_REDIS_COMMAND_TIMEOUT_MS', 1000, 5000),
     reconnectMaxDelay: integer('CRM_REDIS_RECONNECT_MAX_DELAY_MS', 2000, 10000, 250),
   };
-  return { database, redis };
+  return { database, redis, publicOrigin: publicOrigin(env.CRM_PUBLIC_ORIGIN) };
 }

@@ -13,6 +13,7 @@ function fixture(t) {
   writeFileSync(pg, 'fixture database value\r\n');
   writeFileSync(redis, 'fixture cache value\n');
   return {
+    CRM_PUBLIC_ORIGIN: 'https://crm.example.test:8443',
     CRM_PG_HOST: 'postgres', CRM_PG_DATABASE: 'crm_core', CRM_PG_USER: 'crm_app',
     CRM_PG_PASSWORD_FILE: pg, CRM_REDIS_HOST: 'redis', CRM_REDIS_USER: 'crm-app',
     CRM_REDIS_PASSWORD_FILE: redis,
@@ -23,6 +24,7 @@ test('reads both secret files and applies defaults and numeric overrides', (t) =
   const env = fixture(t);
   env.CRM_PG_STATEMENT_TIMEOUT_MS = '1500';
   const config = loadConfiguration(env);
+  assert.equal(config.publicOrigin, env.CRM_PUBLIC_ORIGIN);
   assert.equal(config.database.password, 'fixture database value');
   assert.equal(config.redis.password, 'fixture cache value');
   assert.equal(config.database.max, 5);
@@ -40,6 +42,9 @@ test('rejects missing, invalid, or unsafe configuration without disclosing value
     ['CRM_PG_HOST', undefined], ['CRM_PG_PORT', '65536'], ['CRM_REDIS_COMMAND_TIMEOUT_MS', '1e3'],
     ['CRM_PG_POOL_MAX', '0'], ['CRM_PG_STATEMENT_TIMEOUT_MS', '5000'],
     ['CRM_PG_USER', 'postgres'], ['CRM_REDIS_USER', 'default'],
+    ...[undefined, '', 'http://crm.example.test', 'https://crm.example.test/', 'https://crm.example.test:443',
+      'https://user@crm.example.test', 'https://crm.example.test?q=x', 'https://crm.example.test#x',
+      ' https://crm.example.test', 'https://crm.example.test,https://other.test'].map(value => ['CRM_PUBLIC_ORIGIN', value]),
   ]) {
     assert.throws(() => loadConfiguration({ ...env, [name]: value }), (error) =>
       error instanceof ConfigurationError && error.message.includes(name) &&

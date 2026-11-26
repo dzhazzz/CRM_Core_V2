@@ -1,0 +1,31 @@
+import { Injectable, SetMetadata } from '@nestjs/common';
+import type { CanActivate, ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { AuthService } from './auth.service.js';
+import type { ActiveSession } from './auth.service.js';
+import { sessionSecret } from './auth-http.js';
+
+const publicRoute = Symbol('publicRoute');
+export const PublicRoute = () => SetMetadata(publicRoute, true);
+export const activeSession = Symbol('activeSession');
+export type AuthenticatedRequest = IncomingMessage & { [activeSession]: ActiveSession };
+
+@Injectable()
+export class AuthGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector, private readonly auth: AuthService) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    if (this.reflector.get<boolean>(publicRoute, context.getHandler())) return true;
+    const http = context.switchToHttp();
+    http.getResponse<ServerResponse>().setHeader('Cache-Control', 'no-store');
+    const request = http.getRequest<AuthenticatedRequest>();
+    const secret = sessionSecret(request);
+    try {
+      request[activeSession] = await this.auth.requireSession(secret);
+      return true;
+    } finally {
+      secret.fill(0);
+    }
+  }
+}

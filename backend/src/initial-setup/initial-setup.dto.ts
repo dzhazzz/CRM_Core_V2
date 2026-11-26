@@ -1,4 +1,4 @@
-import { Buffer } from 'node:buffer';
+import { normalizePassword, validateLogin } from '../security/credentials.js';
 import { SetupFailure } from './initial-setup-http.js';
 import { setupOptions } from './initial-setup-options.js';
 
@@ -13,10 +13,10 @@ type FieldError = 'required' | 'invalid_type' | 'invalid_character' | 'invalid_f
 function normalize(field: Field, value: string): { value: string } | { code: FieldError } {
   if (/[\p{Cc}\p{Cs}]/u.test(value)) return { code: 'invalid_character' };
   switch (field) {
-    case 'login':
-      if (value.length < 3 || value.length > 64) return { code: 'invalid_length' };
-      if (!/^[a-z0-9][a-z0-9._-]{2,63}$/.test(value)) return { code: 'invalid_format' };
-      break;
+    case 'login': {
+      const code = validateLogin(value);
+      return code ? { code } : { value };
+    }
     case 'displayName':
     case 'companyName': {
       value = value.normalize('NFC').trim();
@@ -24,14 +24,8 @@ function normalize(field: Field, value: string): { value: string } | { code: Fie
       if (length < 1 || length > (field === 'displayName' ? 128 : 200)) return { code: 'invalid_length' };
       break;
     }
-    case 'password': {
-      value = value.normalize('NFC');
-      const length = [...value].length;
-      if (length < 15 || length > 128 || Buffer.byteLength(value, 'utf8') > 512) {
-        return { code: 'invalid_length' };
-      }
-      break;
-    }
+    case 'password':
+      return normalizePassword(value);
     case 'language':
     case 'baseCurrency':
     case 'timeZone': {

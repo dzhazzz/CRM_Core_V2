@@ -1,5 +1,6 @@
 import { Controller, Get, Header, HttpCode, Logger, Post, Req, Res } from '@nestjs/common';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { PublicRoute } from '../auth/auth.guard.js';
 import { DatabaseFailure } from '../database/database.service.js';
 import { checkSetupPost, readSetupJson, SETUP_COMPLETE_ACTION, SETUP_PATH, SetupFailure } from './initial-setup-http.js';
 import { InitialSetupService } from './initial-setup.service.js';
@@ -12,6 +13,7 @@ export class InitialSetupController {
   constructor(private readonly setup: InitialSetupService) {}
 
   @Get('status')
+  @PublicRoute()
   @Header('Cache-Control', 'no-store')
   status(@Req() request: IncomingMessage) {
     this.checkRead(request, 'status');
@@ -19,6 +21,7 @@ export class InitialSetupController {
   }
 
   @Get('options')
+  @PublicRoute()
   @Header('Cache-Control', 'no-store')
   options(@Req() request: IncomingMessage) {
     this.checkRead(request, 'options');
@@ -26,6 +29,7 @@ export class InitialSetupController {
   }
 
   @Post(SETUP_COMPLETE_ACTION)
+  @PublicRoute()
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async complete(
