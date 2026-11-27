@@ -16,7 +16,7 @@ CRM_Core_V2 развёртывается через Docker Engine и Docker Comp
 
 ## 2. Принятое решение
 
-**Ни один постоянный или временный контейнер CRM не имеет доступа к Docker Socket или Docker Engine API.** Это распространяется на CRM Application (NestJS, Frontend, Workers и Scheduler), PostgreSQL, Redis, опциональный Caddy и любые вспомогательные контейнеры CRM.
+**Ни один постоянный или временный контейнер CRM не имеет доступа к Docker Socket или Docker Engine API.** Это распространяется на CRM Application (NestJS, Frontend, Workers и Scheduler), PostgreSQL, Redis, выделенный файловый контейнер, опциональный Caddy и любые вспомогательные контейнеры CRM.
 
 Обязательные ограничения:
 
@@ -35,7 +35,7 @@ CRM_Core_V2 развёртывается через Docker Engine и Docker Comp
 | Участник или компонент | Доступ к Docker Engine | Ответственность |
 |---|---|---|
 | CRM Application: NestJS, Frontend, Workers, Scheduler | Нет | Пользовательские и фоновые операции CRM |
-| PostgreSQL, Redis, опциональный Caddy | Нет | Данные, очереди, Reverse Proxy |
+| PostgreSQL, Redis, файловое хранилище, опциональный Caddy | Нет | Данные, очереди, файлы, Reverse Proxy |
 | Любые временные или вспомогательные контейнеры CRM | Нет | Не получают исключений из запрета |
 | Администратор сервера | Да, в пределах полномочий ОС | Ручное управление Docker CLI и Docker Compose |
 
