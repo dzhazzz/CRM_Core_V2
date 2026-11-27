@@ -640,3 +640,6 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 - `docs/MVP-SCOPE.md`
 - `docs/SECURITY.md`
 - `docs/SYSTEM-ARCHITECTURE.md`
+- `docs/USERS-SPEC.md`
+- `docs/USER-PERMISSIONS-SPEC.md`
+- `docs/AUTHENTICATION-SPEC.md`
