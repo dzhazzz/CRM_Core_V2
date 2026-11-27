@@ -16,7 +16,7 @@
 | Динамические данные | PostgreSQL JSONB | Записи на основе метаданных | MVP |
 | Кеш и временное состояние | Redis | Кеширование и обеспечение очередей | MVP |
 | Технические очереди | BullMQ + Redis | Внутренние очереди и обработчики заданий | MVP |
-| Файловое хранилище | Docker Volume (`local`) + PostgreSQL | Выделенный файловый контейнер хранит физическое содержимое; метаданные файлов — в PostgreSQL (DEC-027, DEC-030) | Целевой MVP |
+| Файловое хранилище | Node.js + TypeScript без NestJS; Docker Volume (`local`) + PostgreSQL | Выделенный файловый контейнер хранит физическое содержимое; метаданные файлов — в PostgreSQL (DEC-027, DEC-030, DEC-039) | Целевой MVP |
 | Real-time | Socket.IO | Авторизованный обмен событиями | MVP |
 | Desktop | Electron | Приложение для Windows, Linux и macOS | Будущий этап |
 | Mobile | PWA | Мобильный интерфейс через общий Backend API | Будущий этап |
@@ -100,7 +100,7 @@ Docker Engine и Docker Compose Plugin используются **админис
 | CRM Application | Один контейнер и один процесс Node.js: NestJS, статический React Frontend, BullMQ Workers, Scheduler |
 | PostgreSQL | Отдельный контейнер с постоянным Docker Volume |
 | Redis | Отдельный контейнер без RDB/AOF Persistence |
-| Файловое хранилище (целевой MVP) | Один выделенный контейнер с именованным Docker Volume стандартного драйвера `local`; отдельный механизм расширения ёмкости в CRM не предусмотрен (DEC-027, DEC-028) |
+| Файловое хранилище (целевой MVP) | Один выделенный контейнер Node.js + TypeScript без NestJS с именованным Docker Volume стандартного драйвера `local`; отдельный механизм расширения ёмкости в CRM не предусмотрен (DEC-027, DEC-028, DEC-039) |
 | Caddy | Отдельный опциональный контейнер; вместо него допускается существующий Reverse Proxy |
 
 Обязательные ограничения:
