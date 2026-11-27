@@ -76,6 +76,7 @@
 | `docs/SECURITY.md` | Требования безопасности |
 | `docs/DEVELOPMENT-GUIDELINES.md` | Стандарты разработки и качества |
 | `docs/CODEX-WORKFLOW.md` | Организация задач Codex |
+| `docs/DECISION-REGISTER.md` | Реестр решений, явно принятых владельцем проекта |
 | `docs/CODEX-PROMPT-TEMPLATE.md` | Шаблон задания Codex |
 | `docs/adr/` | Принятые архитектурные решения ADR-0001—ADR-0008 |
 | `docs/reports/` | Технические отчёты |
