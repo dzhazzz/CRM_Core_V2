@@ -180,3 +180,4 @@ Compose-проект и имена ресурсов фиксируются дл�
 - `docs/adr/ADR-0005-INSTALLATION.md`
 - `docs/adr/ADR-0006-UPDATE-MECHANISM.md`
 - `docs/adr/ADR-0007-DOCKER-ENGINE-ACCESS.md`
+- `docs/adr/ADR-0009-FILE-STORAGE-SECRET-VOLUME.md`
