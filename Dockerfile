@@ -6,6 +6,7 @@ RUN npm ci
 
 COPY backend/tsconfig.json ./backend/tsconfig.json
 COPY backend/src/ ./backend/src/
+COPY tools/apply-busboy-patch.mjs ./tools/apply-busboy-patch.mjs
 RUN npm run build:backend
 
 COPY frontend/index.html frontend/tsconfig.json frontend/vite.config.mts ./frontend/
@@ -16,7 +17,8 @@ FROM node:24.22.3-bookworm AS production-dependencies
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+COPY tools/apply-busboy-patch.mjs ./tools/apply-busboy-patch.mjs
+RUN npm ci --omit=dev && node tools/apply-busboy-patch.mjs
 
 FROM node:24.22.3-bookworm-slim AS runtime
 WORKDIR /app
