@@ -9,7 +9,8 @@ export class RawJsonFailure extends Error {
   }
 }
 
-function readBody(request: IncomingMessage, maxBytes: number): Promise<Buffer> {
+function readBody(request: IncomingMessage, maxBytes: number, signal?: AbortSignal): Promise<Buffer> {
+  if (signal?.aborted) return Promise.reject(signal.reason);
   if (request.destroyed || request.readableEnded) {
     return Promise.reject(new RawJsonFailure('invalid_request'));
   }
@@ -23,6 +24,7 @@ function readBody(request: IncomingMessage, maxBytes: number): Promise<Buffer> {
       request.off('end', end);
       request.off('close', interrupted);
       request.off('error', interrupted);
+      signal?.removeEventListener('abort', canceled);
     }
     function fail(code: 'request_timeout' | 'payload_too_large' | 'invalid_request') {
       cleanup();
@@ -30,6 +32,11 @@ function readBody(request: IncomingMessage, maxBytes: number): Promise<Buffer> {
       reject(new RawJsonFailure(code));
     }
     function interrupted() { fail('invalid_request'); }
+    function canceled() {
+      cleanup();
+      request.pause();
+      reject(signal?.reason);
+    }
     function data(chunk: Buffer) {
       size += chunk.byteLength;
       if (size > maxBytes) {
@@ -42,6 +49,7 @@ function readBody(request: IncomingMessage, maxBytes: number): Promise<Buffer> {
       cleanup();
       resolve(Buffer.concat(chunks, size));
     }
+    signal?.addEventListener('abort', canceled, { once: true });
     request.on('data', data);
     request.once('end', end);
     request.once('close', interrupted);
@@ -49,8 +57,11 @@ function readBody(request: IncomingMessage, maxBytes: number): Promise<Buffer> {
   });
 }
 
-export async function readRawJson(request: IncomingMessage, maxBytes: number): Promise<Record<string, unknown>> {
-  const body = await readBody(request, maxBytes);
+export async function readRawJson(
+  request: IncomingMessage, maxBytes: number, signal?: AbortSignal,
+): Promise<Record<string, unknown>> {
+  const body = await readBody(request, maxBytes, signal);
+  if (body.length === 0) throw new RawJsonFailure('invalid_request');
   let text: string;
   let value: unknown;
   try {

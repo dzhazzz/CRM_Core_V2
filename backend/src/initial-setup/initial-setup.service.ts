@@ -1,10 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { OnApplicationShutdown } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import type { Readable } from 'node:stream';
 import { DatabaseFailure, DatabaseService } from '../database/database.service.js';
 import type { QueryExecutor, TransactionOptions } from '../database/database.service.js';
+import { canonicalEmail } from '../database/canonical-email.js';
 import { FileStorageClient, FileStorageError } from '../file-storage/file-storage.client.js';
 import type { FileFingerprint, UploadAttempt } from '../file-storage/file-storage.client.js';
 import { SetupFailure } from './initial-setup-http.js';
@@ -50,16 +50,12 @@ async function writeOne(client: QueryExecutor, sql: string, values: readonly unk
 }
 
 @Injectable()
-export class InitialSetupService implements OnApplicationShutdown {
+export class InitialSetupService {
   private readonly logger = new Logger(InitialSetupService.name);
   private running = false;
   private pending?: SetupAttempt;
 
   constructor(private readonly database: DatabaseService, private readonly storage: FileStorageClient) {}
-
-  onApplicationShutdown(): void {
-    this.storage.close();
-  }
 
   async status(): Promise<{ completed: boolean }> {
     return { completed: (await readState(this.database)) !== null };
@@ -134,11 +130,7 @@ export class InitialSetupService implements OnApplicationShutdown {
 
   private async canonicalEmail(rawEmail: string): Promise<string> {
     // Same PostgreSQL expression as users_email_check. crm_app needs no new object privilege.
-    const { rows: [row] } = await this.database.query<{ email: string; length: number }>(`
-      SELECT email, char_length(email) AS length FROM (
-        SELECT normalize(lower(normalize($1::text, NFC) COLLATE pg_catalog."und-x-icu"), NFC)
-          COLLATE pg_catalog."C" AS email
-      ) AS canonical`, [rawEmail]);
+    const row = await canonicalEmail(this.database, rawEmail);
     if (!row) throw new SetupFailure('setup_failed');
     if (row.length < 3 || row.length > 254) {
       throw new SetupFailure('validation_failed', [{ field: 'email', code: 'invalid_length' }]);

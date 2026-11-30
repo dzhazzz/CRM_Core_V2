@@ -25,6 +25,7 @@ import { usersRawRoute } from '../../dist/backend/users/users-http.js';
 import { UsersListCursor } from '../../dist/backend/users/users-list-cursor.js';
 import { parseUsersListQuery } from '../../dist/backend/users/users-list-query.js';
 import { UsersListService } from '../../dist/backend/users/users-list.service.js';
+import { UsersCreateService } from '../../dist/backend/users/users-create.service.js';
 import { usersListStatement } from '../../dist/backend/users/users-list-sql.js';
 import { UsersController } from '../../dist/backend/users/users.controller.js';
 
@@ -287,6 +288,7 @@ test('Nest API applies transport, Auth and permission gates, and keeps login and
         },
       } },
       LoginRateLimit, AuthService, UsersListGuard, UsersListService,
+      { provide: UsersCreateService, useValue: { create: () => assert.fail('GET cannot create a user') } },
       { provide: APP_GUARD, useClass: AuthGuard },
     ],
   })(FixtureModule);
@@ -389,9 +391,15 @@ test('production AppModule resolves the list guard and denies an unauthenticated
       else process.env[name] = value;
     }
   });
-  t.mock.method(FileStorageClient, 'fromSecretFile', async () => new FileStorageClient(Buffer.alloc(32).toString('base64url')));
+  const storage = new FileStorageClient(Buffer.alloc(32).toString('base64url'));
+  const loadStorage = t.mock.method(FileStorageClient, 'fromSecretFile', async () => storage);
+  const closeStorage = t.mock.method(storage, 'close');
   const app = await NestFactory.create(AppModule, { abortOnError: false, logger: false, bodyParser: false });
-  t.after(() => app.close());
+  t.after(async () => {
+    await app.close();
+    assert.equal(closeStorage.mock.callCount(), 1);
+  });
+  assert.equal(loadStorage.mock.callCount(), 1);
   registerHttpBodyParsers(app, [...authRawRoutes, usersRawRoute]);
   await app.listen(0, '127.0.0.1');
   const response = await fetch((await app.getUrl()) + path, { signal: AbortSignal.timeout(4000) });

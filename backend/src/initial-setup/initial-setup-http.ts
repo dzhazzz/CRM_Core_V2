@@ -30,6 +30,7 @@ export type RawRoute = {
   method: 'get' | 'post';
   path: string;
   accept?: (request: IncomingMessage, response: ServerResponse) => boolean;
+  alias?: (request: IncomingMessage) => boolean;
 };
 
 export function registerHttpBodyParsers(app: INestApplication, rawRoutes: readonly RawRoute[] = []): void {
@@ -46,6 +47,15 @@ export function registerHttpBodyParsers(app: INestApplication, rawRoutes: readon
       if (accept && !accept(request, response)) return;
       rawRequests.add(request);
       next?.();
+    });
+  }
+
+  const aliasRoutes = rawRoutes.filter(route => route.alias);
+  if (aliasRoutes.length) {
+    app.use((request: IncomingMessage, response: ServerResponse, next: () => void) => {
+      const match = aliasRoutes.find(route => request.method === route.method.toUpperCase() && route.alias?.(request));
+      if (match?.accept && !match.accept(request, response)) return;
+      next();
     });
   }
 

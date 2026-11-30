@@ -11,11 +11,24 @@ const statuses = {
   permission_unavailable: 503,
   users_unavailable: 503,
   users_list_failed: 500,
+  invalid_json: 400,
+  duplicate_field: 400,
+  request_timeout: 408,
+  login_conflict: 409,
+  email_conflict: 409,
+  payload_too_large: 413,
+  unsupported_media_type: 415,
+  validation_failed: 422,
+  avatar_storage_unavailable: 503,
+  avatar_cleanup_unconfirmed: 503,
+  user_create_timeout: 503,
+  user_create_outcome_unknown: 503,
+  user_create_failed: 500,
 } as const;
 
 export class UsersFailure extends HttpException {
-  constructor(readonly code: keyof typeof statuses) {
-    super({ error: { code } }, statuses[code]);
+  constructor(readonly code: keyof typeof statuses, readonly fields?: readonly { field: string; code: string }[]) {
+    super({ error: code === 'validation_failed' ? { code, fields } : { code } }, statuses[code]);
   }
 }
 

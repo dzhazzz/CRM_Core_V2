@@ -1,7 +1,7 @@
 {$CRM_DOMAIN} {
 	@boundedBodyH1 {
 		method POST
-		expression `{http.request.proto} == "HTTP/1.1" && {http.request.uri} in ["/api/v1/auth/login", "/api/v1/initial-setup/complete"]`
+		expression `{http.request.proto} == "HTTP/1.1" && {http.request.uri} in ["/api/v1/auth/login", "/api/v1/initial-setup/complete", "/api/v1/users"]`
 	}
 	header @boundedBodyH1 Connection close
 

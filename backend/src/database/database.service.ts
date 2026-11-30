@@ -13,6 +13,10 @@ export interface TransactionOptions {
   signal?: AbortSignal;
   beforeBegin?: () => void;
   beforeCommit?: () => void;
+  // Read-only reconciliation can interrupt PostgreSQL I/O by discarding the lease.
+  interruptOnAbort?: true;
+  // Callers recording an XID can demand independent confirmation of any failed COMMIT.
+  verifyCommitOnError?: true;
 }
 
 type Failure = 'unavailable' | 'query_failed' | 'lock_timeout' | 'commit_unknown' | 'startup_timeout' |
@@ -27,8 +31,10 @@ function isUuid(value: unknown): boolean {
     /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
 }
 
+type UniqueViolation = Readonly<{ sqlState: '23505'; schema: string; table: string; constraint: string }>;
+
 export class DatabaseFailure extends Error {
-  constructor(readonly reason: Failure) {
+  constructor(readonly reason: Failure, readonly uniqueViolation?: UniqueViolation) {
     super(`PostgreSQL: ${reason}`);
   }
 }
@@ -36,6 +42,14 @@ export class DatabaseFailure extends Error {
 function errorCode(error: unknown): string {
   return typeof error === 'object' && error !== null && 'code' in error &&
     typeof error.code === 'string' ? error.code : '';
+}
+
+function uniqueViolation(error: unknown): UniqueViolation | undefined {
+  if (errorCode(error) !== '23505' || typeof error !== 'object' || error === null) return;
+  const { schema, table, constraint } = error as Record<string, unknown>;
+  if (typeof schema !== 'string' || typeof table !== 'string' || typeof constraint !== 'string') return;
+  if ([schema, table, constraint].some(name => !/^[a-z_][a-z0-9_]{0,62}$/.test(name))) return;
+  return { sqlState: '23505', schema, table, constraint };
 }
 
 function isTemporary(error: unknown): boolean {
@@ -165,10 +179,13 @@ export class DatabaseService implements QueryExecutor {
     operation: (client: QueryExecutor) => Promise<T>,
     options: TransactionOptions = {},
   ): Promise<T> {
+    const interruptSignal = options.interruptOnAbort ? options.signal : undefined;
     let client: PoolClient;
     try {
-      client = await this.acquire();
+      const checkout = this.acquire(interruptSignal);
+      client = await (interruptSignal ? withSignal(checkout, interruptSignal) : checkout);
     } catch {
+      interruptSignal?.throwIfAborted();
       throw new DatabaseFailure('unavailable');
     }
     let destroy = false;
@@ -177,22 +194,34 @@ export class DatabaseService implements QueryExecutor {
     let committing = false;
     let active = true;
     let queryFailure: DatabaseFailure | undefined;
+    const interrupt = () => {
+      active = false;
+      this.release(client, true);
+    };
+    const execute = async <Row extends QueryResultRow>(sql: string, values?: readonly unknown[]) => {
+      interruptSignal?.throwIfAborted();
+      const query = client.query<Row>(sql, values && [...values]);
+      const result = await (interruptSignal ? withSignal(query, interruptSignal) : query);
+      interruptSignal?.throwIfAborted();
+      return result;
+    };
+    interruptSignal?.addEventListener('abort', interrupt, { once: true });
     try {
       options.signal?.throwIfAborted();
       options.beforeBegin?.();
       beginning = true;
-      await client.query('BEGIN');
+      await execute('BEGIN');
       began = true;
       const result = await operation({
         query: async <Row extends QueryResultRow>(sql: string, values: readonly unknown[] = []) => {
           if (!active || queryFailure) throw queryFailure ?? new DatabaseFailure('query_failed');
           options.signal?.throwIfAborted();
           try {
-            return await client.query<Row>(sql, [...values]);
+            return await execute<Row>(sql, values);
           } catch (error) {
             destroy ||= isTemporary(error);
             const reason = errorCode(error) === '55P03' ? 'lock_timeout' : 'query_failed';
-            queryFailure = new DatabaseFailure(destroy ? 'unavailable' : reason);
+            queryFailure = new DatabaseFailure(destroy ? 'unavailable' : reason, uniqueViolation(error));
             throw queryFailure;
           }
         },
@@ -203,20 +232,21 @@ export class DatabaseService implements QueryExecutor {
       options.beforeCommit?.();
       active = false;
       committing = true;
-      const commit = await client.query('COMMIT');
+      const commit = await execute('COMMIT');
       if (commit.command !== 'COMMIT') throw new DatabaseFailure('query_failed');
       return result;
     } catch (error) {
       active = false;
+      destroy ||= interruptSignal?.aborted === true;
       if (!beginning) throw error;
       const lost = isTemporary(error);
       const code = errorCode(error);
-      const uncertainCommit = committing && !(error instanceof DatabaseFailure) &&
-        (lost || code === '40003' || !/^[0-9A-Z]{5}$/.test(code));
+      const uncertainCommit = committing && (options.verifyCommitOnError ||
+        (!(error instanceof DatabaseFailure) && (lost || code === '40003' || !/^[0-9A-Z]{5}$/.test(code))));
       destroy ||= lost || uncertainCommit;
       if (began && !destroy) {
         try {
-          await client.query('ROLLBACK');
+          await execute('ROLLBACK');
         } catch {
           destroy = true;
         }
@@ -227,16 +257,23 @@ export class DatabaseService implements QueryExecutor {
       throw error;
     } finally {
       active = false;
+      interruptSignal?.removeEventListener('abort', interrupt);
       this.release(client, destroy);
     }
   }
 
-  private async acquire(): Promise<PoolClient> {
+  private async acquire(signal?: AbortSignal): Promise<PoolClient> {
     this.stopping.signal.throwIfAborted();
+    signal?.throwIfAborted();
     const client = await this.pool.connect();
     if (this.stopping.signal.aborted) {
       client.release(true);
       this.stopping.signal.throwIfAborted();
+    }
+    // The pool owns pending checkouts. Return a late lease before it can run any SQL.
+    if (signal?.aborted) {
+      client.release();
+      signal.throwIfAborted();
     }
     const discard = () => {
       this.logger.warn('PostgreSQL checked-out connection lost');
