@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from '../../ui/Button';
 import { Notice } from '../../ui/Notice';
@@ -9,7 +9,7 @@ import { SetupResult } from './SetupResult';
 import { complete, getOptions, getStatus } from './setup-api';
 import { initialState, reducer } from './setup-state';
 import { adminFields, toInput, validate } from './setup-validation';
-import type { FormField } from './setup-validation';
+import type { ValueField } from './setup-validation';
 import { errorMessages } from './messages.ru';
 
 function deviceZone() {
@@ -18,6 +18,7 @@ function deviceZone() {
 
 export function SetupWizard({ onContinue }: { onContinue: () => void }) {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
+  const [preparingAvatar, setPreparingAvatar] = useState(false);
   const request = useRef<AbortController | null>(null);
   const submitting = useRef(false);
 
@@ -67,6 +68,19 @@ export function SetupWizard({ onContinue }: { onContinue: () => void }) {
     if (target) document.getElementById(target === 'heading' ? 'setup-heading' : target === 'notice' ? 'setup-error' : target)?.focus();
   }, [state.focus]);
 
+  useEffect(() => {
+    const retryAt = state.retryAt;
+    if (retryAt === undefined) return;
+    let timer: ReturnType<typeof setTimeout>;
+    function wait(deadline: number) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) dispatch({ type: 'retry-ready', retryAt: deadline });
+      else timer = setTimeout(() => wait(deadline), Math.min(remaining, 2 ** 31 - 1));
+    }
+    wait(retryAt);
+    return () => clearTimeout(timer);
+  }, [state.retryAt]);
+
   async function reconcile(controller: AbortController) {
     const result = await getStatus(controller.signal, true);
     if (request.current !== controller) return;
@@ -82,7 +96,8 @@ export function SetupWizard({ onContinue }: { onContinue: () => void }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current || !state.options || (state.phase !== 'editing' && state.phase !== 'error')) return;
+    if (submitting.current || preparingAvatar || (state.step === 'company' && state.retryAt !== undefined) ||
+        !state.options || (state.phase !== 'editing' && state.phase !== 'error')) return;
     submitting.current = true;
     dispatch({ type: 'phase', phase: 'validating' });
     const errors = validate(state.values, state.options, state.step === 'admin' ? adminFields : undefined);
@@ -98,7 +113,7 @@ export function SetupWizard({ onContinue }: { onContinue: () => void }) {
     }
     dispatch({ type: 'phase', phase: 'posting' });
     const controller = nextRequest();
-    const result = await complete(toInput(state.values), controller.signal);
+    const result = await complete(toInput(state.values, state.avatar), controller.signal);
     if (request.current !== controller) return;
     if (result.ok || result.code === 'setup_completed') {
       dispatch({ type: 'finish', phase: result.ok ? 'success' : 'completed' });
@@ -107,12 +122,12 @@ export function SetupWizard({ onContinue }: { onContinue: () => void }) {
       await reconcile(controller);
     } else {
       submitting.current = false;
-      dispatch({ type: 'error', errors: result.fields ?? {}, message: result.code });
+      dispatch({ type: 'error', errors: result.fields ?? {}, message: result.code, retryAt: result.retryAt });
     }
   }
 
   function renderContent() {
-    const change = (field: FormField, value: string) => dispatch({ type: 'change', field, value });
+    const change = (field: ValueField, value: string) => dispatch({ type: 'change', field, value });
     switch (state.phase) {
       case 'status':
       case 'options':
@@ -135,7 +150,7 @@ export function SetupWizard({ onContinue }: { onContinue: () => void }) {
             {state.phase === 'reconciling' ? 'Проверяем состояние установки…' : state.phase === 'unconfirmed'
               ? 'Получить состояние установки пока не удалось.' : 'Настройка пока не отмечена как завершённая.'}
           </Notice>
-          <p className="description">Предыдущая попытка может ещё выполняться. Пароли очищены.</p>
+          <p className="description">Предыдущая попытка может ещё выполняться. Пароль очищен.</p>
           {state.phase === 'unconfirmed' && <div className="actions"><Button onClick={recheck}>Проверить статус</Button></div>}
           {state.phase === 'resume' && <div className="actions"><Button onClick={() => {
             submitting.current = false;
@@ -158,11 +173,12 @@ export function SetupWizard({ onContinue }: { onContinue: () => void }) {
         {posting && <Notice>Сохраняем настройки…</Notice>}
         <form onSubmit={(event) => void submit(event)} noValidate aria-busy={posting}>
           <fieldset disabled={posting} aria-labelledby="setup-heading">
-            {admin ? <AdminStep values={state.values} errors={state.errors} change={change} />
+            {admin ? <AdminStep values={state.values} errors={state.errors} change={change} avatar={state.avatar}
+              changeAvatar={avatar => dispatch({ type: 'avatar', avatar })} prepareAvatar={setPreparingAvatar} />
               : state.options && <CompanyStep values={state.values} errors={state.errors} change={change} options={state.options} />}
             <div className="actions">
               {!admin && <Button onClick={() => dispatch({ type: 'step', step: 'admin' })}>Назад</Button>}
-              <Button variant="primary" type="submit">
+              <Button variant="primary" type="submit" disabled={admin ? preparingAvatar : state.retryAt !== undefined}>
                 {admin ? 'Далее' : 'Завершить настройку'}
                 {admin && (
                   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"

@@ -9,12 +9,18 @@ export interface QueryExecutor {
   query<Row extends QueryResultRow>(sql: string, values?: readonly unknown[]): Promise<QueryResult<Row>>;
 }
 
+export interface TransactionOptions {
+  signal?: AbortSignal;
+  beforeBegin?: () => void;
+  beforeCommit?: () => void;
+}
+
 type Failure = 'unavailable' | 'query_failed' | 'lock_timeout' | 'commit_unknown' | 'startup_timeout' |
   'startup_authentication' | 'startup_database_missing' | 'startup_rejected' |
   'startup_schema_unavailable' | 'startup_schema_incompatible' |
   'startup_installation_invalid' | 'startup_schema_check_failed' | 'shutdown_timeout';
 
-const REQUIRED_SCHEMA_VERSION = 2;
+const REQUIRED_SCHEMA_VERSION = 4;
 
 function isUuid(value: unknown): boolean {
   return typeof value === 'string' && value.length === 36 &&
@@ -155,7 +161,10 @@ export class DatabaseService implements QueryExecutor {
     }
   }
 
-  async transaction<T>(operation: (client: QueryExecutor) => Promise<T>): Promise<T> {
+  async transaction<T>(
+    operation: (client: QueryExecutor) => Promise<T>,
+    options: TransactionOptions = {},
+  ): Promise<T> {
     let client: PoolClient;
     try {
       client = await this.acquire();
@@ -163,16 +172,21 @@ export class DatabaseService implements QueryExecutor {
       throw new DatabaseFailure('unavailable');
     }
     let destroy = false;
+    let beginning = false;
     let began = false;
     let committing = false;
     let active = true;
     let queryFailure: DatabaseFailure | undefined;
     try {
+      options.signal?.throwIfAborted();
+      options.beforeBegin?.();
+      beginning = true;
       await client.query('BEGIN');
       began = true;
       const result = await operation({
         query: async <Row extends QueryResultRow>(sql: string, values: readonly unknown[] = []) => {
           if (!active || queryFailure) throw queryFailure ?? new DatabaseFailure('query_failed');
+          options.signal?.throwIfAborted();
           try {
             return await client.query<Row>(sql, [...values]);
           } catch (error) {
@@ -184,6 +198,9 @@ export class DatabaseService implements QueryExecutor {
         },
       });
       if (queryFailure) throw queryFailure;
+      // Cancellation is checked before sending COMMIT. Once sent, its outcome must be resolved separately.
+      options.signal?.throwIfAborted();
+      options.beforeCommit?.();
       active = false;
       committing = true;
       const commit = await client.query('COMMIT');
@@ -191,6 +208,7 @@ export class DatabaseService implements QueryExecutor {
       return result;
     } catch (error) {
       active = false;
+      if (!beginning) throw error;
       const lost = isTemporary(error);
       const code = errorCode(error);
       const uncertainCommit = committing && !(error instanceof DatabaseFailure) &&

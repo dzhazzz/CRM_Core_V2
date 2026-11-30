@@ -1,13 +1,13 @@
 import { HttpException } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { RawJsonFailure, readRawJson } from '../security/raw-json.js';
+import { maxSetupBody } from './initial-setup-multipart.js';
+import type { MultipartInput } from './initial-setup-multipart.js';
 
 export const SETUP_PATH = '/api/v1/initial-setup';
 export const SETUP_COMPLETE_ACTION = 'complete';
 const SETUP_COMPLETE_PATH = `${SETUP_PATH}/${SETUP_COMPLETE_ACTION}`;
-const MAX_BODY_BYTES = 8192;
-const JSON_TYPE = /^application\/json(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?$/i;
+const MULTIPART_TYPE = /^multipart\/form-data(?:\s*;|$)/i;
 
 const statuses = {
   invalid_request: 400, invalid_json: 400, duplicate_field: 400,
@@ -26,10 +26,13 @@ export class SetupFailure extends HttpException {
   }
 }
 
-export function registerHttpBodyParsers(
-  app: INestApplication,
-  rawRoutes: readonly { method: 'get' | 'post'; path: string }[] = [],
-): void {
+export type RawRoute = {
+  method: 'get' | 'post';
+  path: string;
+  accept?: (request: IncomingMessage, response: ServerResponse) => boolean;
+};
+
+export function registerHttpBodyParsers(app: INestApplication, rawRoutes: readonly RawRoute[] = []): void {
   if (!('useBodyParser' in app) || typeof app.useBodyParser !== 'function') {
     throw new Error('NestJS Express body parsers are unavailable');
   }
@@ -37,8 +40,10 @@ export function registerHttpBodyParsers(
   // Match with the same Express router as the controller, including aliases
   // that the controller must reject before anything reads their body.
   const adapter = app.getHttpAdapter();
-  for (const { method, path } of [{ method: 'post' as const, path: SETUP_COMPLETE_PATH }, ...rawRoutes]) {
-    adapter[method](path, (request: IncomingMessage, _response: ServerResponse, next) => {
+  const routes: readonly RawRoute[] = [{ method: 'post', path: SETUP_COMPLETE_PATH }, ...rawRoutes];
+  for (const { method, path, accept } of routes) {
+    adapter[method](path, (request: IncomingMessage, response: ServerResponse, next) => {
+      if (accept && !accept(request, response)) return;
       rawRequests.add(request);
       next?.();
     });
@@ -55,7 +60,7 @@ export function registerHttpBodyParsers(
   });
 }
 
-export function checkSetupPost(request: IncomingMessage): void {
+export function checkSetupPost(request: IncomingMessage): MultipartInput {
   // Check the raw URL in the same handler that can perform the write.
   if (request.url !== SETUP_COMPLETE_PATH) throw new SetupFailure('invalid_request');
   const headers = request.headersDistinct;
@@ -66,20 +71,14 @@ export function checkSetupPost(request: IncomingMessage): void {
   }
   const type = headers['content-type'];
   const encoding = headers['content-encoding'];
-  if (type?.length !== 1 || !JSON_TYPE.test(type[0]) ||
+  if (type?.length !== 1 || !MULTIPART_TYPE.test(type[0]) ||
       (encoding && (encoding.length !== 1 || encoding[0].toLowerCase() !== 'identity'))) {
     throw new SetupFailure('unsupported_media_type');
   }
-  if (Number(request.headers['content-length']) > MAX_BODY_BYTES) {
+  const length = request.headers['content-length'];
+  const contentLength = length === undefined ? undefined : Number(length);
+  if (contentLength !== undefined && contentLength > maxSetupBody) {
     throw new SetupFailure('payload_too_large');
   }
-}
-
-export async function readSetupJson(request: IncomingMessage): Promise<unknown> {
-  try {
-    return await readRawJson(request, MAX_BODY_BYTES);
-  } catch (error) {
-    if (error instanceof RawJsonFailure) throw new SetupFailure(error.code);
-    throw error;
-  }
+  return { contentType: type[0], contentEncoding: encoding?.[0], contentLength };
 }

@@ -83,7 +83,8 @@ test('auth timers use the specified cadence, do not overlap DB cleanup and are c
 
 test('Nest Guard denies by default, and unknown commits fail closed without retry or cookie mutation', async (t) => {
   const user = {
-    id: '26000000-0000-4000-8000-000000000001', login: 'fixture-user', display_name: 'Fixture',
+    id: '26000000-0000-4000-8000-000000000001', login: 'fixture-user',
+    last_name: 'Fixture', first_name: 'User', middle_name: null,
     status: 'active', password_hash: await hashPassword(password), auth_version: '1',
     expires_at: new Date(Date.now() + 28_800_000),
   };
@@ -142,7 +143,7 @@ test('Nest Guard denies by default, and unknown commits fail closed without retr
     method: 'POST', headers: { origin, cookie, 'x-crm-csrf': csrfToken(secret) },
   }), 503, 'auth_outcome_unknown');
   assert.equal(transactions, 2);
-  assert.equal(writes, 2);
+  assert.equal(writes, 3);
   unavailable = true;
   await expectError(await fetch(base + '/test-protected', { headers: { cookie } }), 503, 'auth_unavailable');
 });

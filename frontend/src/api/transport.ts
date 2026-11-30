@@ -10,6 +10,18 @@ export function isJson(response: Response): boolean {
   return response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() === 'application/json';
 }
 
+export function retryDeadline(value: string | null, now = Date.now()): number | undefined {
+  if (!value) return;
+  if (/^\d+$/.test(value)) {
+    const deadline = now + Number(value) * 1000;
+    if (Number.isSafeInteger(deadline)) return deadline;
+  } else {
+    const deadline = Date.parse(value);
+    // Retry-After accepts delta-seconds or an HTTP-date, not an arbitrary Date.parse input.
+    if (Number.isFinite(deadline) && new Date(deadline).toUTCString() === value) return deadline;
+  }
+}
+
 export async function withinRequestBudget<T>(
   timeout: number, signal: AbortSignal | undefined, exchange: (signal: AbortSignal) => Promise<T>,
 ): Promise<T> {

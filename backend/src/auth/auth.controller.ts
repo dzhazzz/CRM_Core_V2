@@ -8,6 +8,12 @@ import {
   readLogin, sessionCookie, sessionSecret,
 } from './auth-http.js';
 import { AuthService } from './auth.service.js';
+import type { ActiveSession } from './auth.service.js';
+
+function sessionResponse(session: ActiveSession, secret: Buffer) {
+  const { id, login, lastName, firstName, middleName } = session.user;
+  return { user: { id, login, lastName, firstName, middleName }, expiresAt: session.expiresAt, csrfToken: csrfToken(secret) };
+}
 
 @Controller(AUTH_PATH)
 export class AuthController {
@@ -25,7 +31,7 @@ export class AuthController {
       const { secret, session } = await this.auth.login(login, password);
       try {
         response.setHeader('Set-Cookie', sessionCookie(secret));
-        return { ...session, csrfToken: csrfToken(secret) };
+        return sessionResponse(session, secret);
       } finally {
         secret.fill(0);
       }
@@ -42,7 +48,7 @@ export class AuthController {
     checkNoBody(request);
     const secret = sessionSecret(request);
     try {
-      return { ...request[activeSession], csrfToken: csrfToken(secret) };
+      return sessionResponse(request[activeSession], secret);
     } finally {
       secret.fill(0);
     }

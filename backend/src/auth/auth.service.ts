@@ -6,11 +6,19 @@ import { PasswordWorkBusy, verifyPassword } from '../security/password-hash.js';
 import { AuthFailure, sessionDigest } from './auth-http.js';
 import { LoginRateLimit } from './login-rate-limit.js';
 
-type UserRow = { id: string; login: string; display_name: string };
-type CredentialsRow = UserRow & { status: string; password_hash: string; auth_version: string };
+type UserRow = { id: string; login: string; last_name: string; first_name: string; middle_name: string | null };
+type CredentialsRow = Pick<UserRow, 'id' | 'login'> & { status: string; password_hash: string; auth_version: string };
 type SessionRow = UserRow & { expires_at: Date };
+type VerifiedSessionRow = SessionRow & { role: unknown };
 
-export type ActiveSession = { user: { id: string; login: string; displayName: string }; expiresAt: string };
+export type ActiveSession = {
+  user: { id: string; login: string; lastName: string; firstName: string; middleName: string | null };
+  expiresAt: string;
+};
+
+export type AuthorizationContext = Readonly<{ userId: string; role: unknown }>;
+
+export type VerifiedSession = { publicSession: ActiveSession; authorization: AuthorizationContext };
 
 @Injectable()
 export class AuthService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -32,7 +40,7 @@ export class AuthService implements OnApplicationBootstrap, OnModuleDestroy {
     return this.withAuthErrors(async () => {
       this.limiter.take(login);
       const { rows } = await this.database.query<CredentialsRow & { completed: boolean }>(`
-        SELECT i.completed_at IS NOT NULL AS completed, u.id, u.login, u.display_name,
+        SELECT i.completed_at IS NOT NULL AS completed, u.id, u.login,
           u.status, u.password_hash, u.auth_version
         FROM crm.installation_state i
         LEFT JOIN crm.users u ON u.login = $1
@@ -47,8 +55,8 @@ export class AuthService implements OnApplicationBootstrap, OnModuleDestroy {
       const secret = randomBytes(32);
       try {
         const session = await this.database.transaction(async (client) => {
-          const { rows: [locked] } = await client.query<CredentialsRow>(`
-            SELECT id, login, display_name, status, password_hash, auth_version
+          const { rows: [locked] } = await client.query<CredentialsRow & UserRow>(`
+            SELECT id, login, last_name, first_name, middle_name, status, password_hash, auth_version
             FROM crm.users WHERE id = $1 FOR UPDATE`, [user.id]);
           if (!locked || locked.status !== 'active' || locked.login !== login ||
               locked.password_hash !== user.password_hash || locked.auth_version !== user.auth_version) {
@@ -60,6 +68,8 @@ export class AuthService implements OnApplicationBootstrap, OnModuleDestroy {
             ON CONFLICT (user_id) DO UPDATE SET auth_version = excluded.auth_version,
               token_digest = excluded.token_digest, expires_at = excluded.expires_at
             RETURNING expires_at`, [user.id, user.auth_version, sessionDigest(secret)]);
+          const updated = await client.query('UPDATE crm.users SET last_login_at = clock_timestamp() WHERE id = $1', [locked.id]);
+          if (updated.rowCount !== 1) throw new DatabaseFailure('query_failed');
           return this.sessionFrom({ ...locked, ...stored });
         });
         this.logger.log('login_succeeded');
@@ -71,15 +81,18 @@ export class AuthService implements OnApplicationBootstrap, OnModuleDestroy {
     });
   }
 
-  async requireSession(secret: Buffer): Promise<ActiveSession> {
+  async requireSession(secret: Buffer): Promise<VerifiedSession> {
     return this.withAuthErrors(async () => {
-      const { rows: [session] } = await this.database.query<SessionRow>(`
-        SELECT u.id, u.login, u.display_name, s.expires_at
+      const { rows: [session] } = await this.database.query<VerifiedSessionRow>(`
+        SELECT u.id, u.login, u.last_name, u.first_name, u.middle_name, s.expires_at, u.role
         FROM crm.auth_sessions s JOIN crm.users u ON u.id = s.user_id
         WHERE s.token_digest = $1 AND s.expires_at > clock_timestamp()
           AND u.status = 'active' AND u.auth_version = s.auth_version`, [sessionDigest(secret)]);
       if (!session) throw new AuthFailure('session_required');
-      return this.sessionFrom(session);
+      return {
+        publicSession: this.sessionFrom(session),
+        authorization: { userId: session.id, role: session.role },
+      };
     });
   }
 
@@ -98,7 +111,10 @@ export class AuthService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   private sessionFrom(row: SessionRow): ActiveSession {
-    return { user: { id: row.id, login: row.login, displayName: row.display_name }, expiresAt: row.expires_at.toISOString() };
+    return {
+      user: { id: row.id, login: row.login, lastName: row.last_name, firstName: row.first_name, middleName: row.middle_name },
+      expiresAt: row.expires_at.toISOString(),
+    };
   }
 
   private async deleteExpired(): Promise<void> {

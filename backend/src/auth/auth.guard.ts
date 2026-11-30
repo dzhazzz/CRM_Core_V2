@@ -3,13 +3,17 @@ import type { CanActivate, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { AuthService } from './auth.service.js';
-import type { ActiveSession } from './auth.service.js';
+import type { ActiveSession, AuthorizationContext } from './auth.service.js';
 import { sessionSecret } from './auth-http.js';
 
 const publicRoute = Symbol('publicRoute');
 export const PublicRoute = () => SetMetadata(publicRoute, true);
 export const activeSession = Symbol('activeSession');
-export type AuthenticatedRequest = IncomingMessage & { [activeSession]: ActiveSession };
+export const authorizationContext = Symbol('authorizationContext');
+export type AuthenticatedRequest = IncomingMessage & {
+  [activeSession]: ActiveSession;
+  [authorizationContext]: AuthorizationContext;
+};
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -22,7 +26,9 @@ export class AuthGuard implements CanActivate {
     const request = http.getRequest<AuthenticatedRequest>();
     const secret = sessionSecret(request);
     try {
-      request[activeSession] = await this.auth.requireSession(secret);
+      const verified = await this.auth.requireSession(secret);
+      request[activeSession] = verified.publicSession;
+      request[authorizationContext] = verified.authorization;
       return true;
     } finally {
       secret.fill(0);

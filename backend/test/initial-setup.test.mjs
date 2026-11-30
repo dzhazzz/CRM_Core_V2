@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { argon2 } from 'node:crypto';
 import { EventEmitter } from 'node:events';
+import { Readable } from 'node:stream';
 import test from 'node:test';
 import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
@@ -14,9 +15,19 @@ import { InitialSetupService } from '../../dist/backend/initial-setup/initial-se
 import { hashSetupPassword } from '../../dist/backend/initial-setup/password-hash.js';
 
 const input = {
-  login: 'admin-test', displayName: '  Jose\u0301  ', password: ' espace Jose\u0301 🧪 ',
-  companyName: '  Команда  ', language: 'ru', baseCurrency: 'RUB', timeZone: 'UTC',
+  login: 'admin-test', lastName: 'Family', firstName: 'Jose', email: 'Test@EXAMPLE.TEST',
+  password: ' espace Jose\u0301 🧪 ', companyName: 'Команда', language: 'ru', baseCurrency: 'RUB', timeZone: 'UTC',
 };
+const multipart = 'multipart/form-data; boundary=setup-test';
+function setupBody() {
+  const fields = { ...input, avatarCropX: '0', avatarCropY: '0', avatarCropSize: '1',
+    avatarImageWidth: '1', avatarImageHeight: '1' };
+  const parts = Object.entries(fields).map(([name, value]) =>
+    Buffer.from('--setup-test\r\nContent-Disposition: form-data; name="' + name + '"\r\n\r\n' + value + '\r\n'));
+  parts.push(Buffer.from('--setup-test\r\nContent-Disposition: form-data; name="avatar"; filename="a.jpg"\r\n\r\n'),
+    Buffer.from([0xff, 0xd8, 0xff, 0xd9]), Buffer.from('\r\n--setup-test--\r\n'));
+  return Readable.from(parts);
+}
 const derive = promisify(argon2);
 
 test('an ordinary Nest controller receives standard @Body() parsing beside the setup route', async () => {
@@ -34,7 +45,12 @@ test('an ordinary Nest controller receives standard @Body() parsing beside the s
     controllers: [EchoController, InitialSetupController],
     providers: [{
       provide: InitialSetupService,
-      useValue: { complete: async (body) => { received.push(body); return { completed: true }; } },
+      useValue: { complete: async (body) => {
+        const bytes = [];
+        for await (const part of body) bytes.push(part);
+        received.push(Buffer.concat(bytes).toString());
+        return { completed: true };
+      } },
     }],
   })(ParserTestModule);
   const app = await NestFactory.create(ParserTestModule, { bodyParser: false, logger: false });
@@ -71,18 +87,23 @@ test('an ordinary Nest controller receives standard @Body() parsing beside the s
     const complete = SETUP_PATH + '/complete';
     const marker = { 'x-crm-setup': '1' };
     const rejected = await post(complete, json, duplicate, marker);
-    assert.equal(rejected.status, 400);
-    assert.deepEqual(await rejected.json(), { error: { code: 'duplicate_field' } });
-    const accepted = await post(complete, json, '{"value":"read once"}', marker);
+    assert.equal(rejected.status, 415);
+    assert.deepEqual(await rejected.json(), { error: { code: 'unsupported_media_type' } });
+    const raw = '--setup-test\r\nContent-Disposition: form-data; name="test"\r\n\r\nread once\r\n--setup-test--\r\n';
+    const accepted = await post(complete, multipart, raw, marker);
     assert.equal(accepted.status, 200);
     assert.deepEqual(await accepted.json(), { completed: true });
-    assert.deepEqual(received, [{ value: 'read once' }]);
+    assert.deepEqual(received, [raw]);
   } finally {
     await app.close();
   }
 });
 
 test('validates all fields and normalizes Unicode without changing password spaces', () => {
+  const input = {
+    login: 'admin-test', displayName: '  Jose\u0301  ', password: ' espace Jose\u0301 🧪 ',
+    companyName: '  Команда  ', language: 'ru', baseCurrency: 'RUB', timeZone: 'UTC',
+  };
   assert.deepEqual(validateSetupInput(input), {
     ...input, displayName: 'José', companyName: 'Команда', password: ' espace José 🧪 ',
   });
@@ -150,46 +171,102 @@ test('DatabaseService rolls back 55P03 and destroys a connection returning 40003
   }
 });
 
-test('uncertain COMMIT reads under a new lock, matches both UUIDs and never retries writes', async (t) => {
-  for (const outcome of ['own', 'another', 'unfinished', 'cannot_lock']) {
-    await t.test(outcome, async () => {
+test('an aborted write rolls back without sending COMMIT', async () => {
+  const database = new DatabaseService({ startupTimeoutMillis: 8000 });
+  const seen = [];
+  const signal = new AbortController();
+  const client = new EventEmitter();
+  client.release = () => {};
+  client.query = async sql => {
+    seen.push(sql);
+    if (sql === 'UPDATE fixture') signal.abort(new Error('operation canceled'));
+    return { command: sql, rows: [] };
+  };
+  database.pool.connect = async () => client;
+  try {
+    await assert.rejects(database.transaction(executor => executor.query('UPDATE fixture'), { signal: signal.signal }),
+      /operation canceled/);
+    assert.deepEqual(seen, ['BEGIN', 'UPDATE fixture', 'ROLLBACK']);
+  } finally {
+    await database.close();
+  }
+});
+
+test('uncertain COMMIT reconciles metadata under a new lock and retains an unproven file', async t => {
+  for (const scenario of ['own', 'another', 'unfinished', 'cannot_lock', 'mismatched_file']) {
+    await t.test(scenario, async () => {
       const pending = { id: 1, first_admin_user_id: null, company_id: null, completed_at: null };
+      const upload = { id: '00000000-0000-4000-8000-000000000002', epoch: '00000000-0000-4000-8000-000000000003' };
+      const file = { sha256: 'a'.repeat(64), sizeBytes: 12 };
+      let outcome = scenario;
       let pair;
       let transactions = 0;
       let writes = 0;
+      let removed = 0;
+      let canceled = 0;
+      const storage = {
+        reserve: async () => upload,
+        upload: async (_attempt, _kind, stream) => {
+          for await (const chunk of stream) assert.ok(chunk.length);
+          return { sizeBytes: 4, sha256: 'b'.repeat(64) };
+        },
+        readRange: async (_attempt, _fp, offset, length) =>
+          Buffer.from([0xff, 0xd8, 0xff, 0xd9]).subarray(offset, offset + length),
+        prepareAvatar: async () => file,
+        publish: async () => {},
+        cancel: async () => {canceled++; return 'published';},
+        remove: async () => {assert.equal(canceled, 1); removed++;},
+      };
       const database = {
-        query: async () => ({ rows: [pending] }),
-        transaction: async (operation) => {
-          transactions++;
-          const original = transactions === 1;
+        query: async (_sql, values) => {
+          assert.deepEqual(values, [input.email]);
+          return { rows: [{ email: 'test@example.test', length: 17 }] };
+        },
+        transaction: async operation => {
+          const number = ++transactions;
           const commands = [];
           const result = await operation({
             query: async (sql, values) => {
               commands.push(sql);
               if (sql.includes('FOR UPDATE')) {
-                if (original || outcome === 'unfinished') return { rows: [pending] };
+                if (number <= 2 || outcome === 'unfinished') return { rows: [pending] };
                 if (outcome === 'cannot_lock') throw new DatabaseFailure('lock_timeout');
-                return { rows: [{
-                  id: 1, completed_at: new Date(), first_admin_user_id: pair[0],
-                  company_id: outcome === 'own' ? pair[1] : '00000000-0000-4000-8000-000000000000',
-                }] };
+                const ids = outcome === 'another'
+                  ? ['00000000-0000-4000-8000-000000000000', '00000000-0000-4000-8000-000000000001'] : pair;
+                return { rows: [{ id: 1, completed_at: new Date(), first_admin_user_id: ids[0], company_id: ids[1] }] };
+              }
+              if (sql.includes('FROM crm.files')) {
+                return { rows: ['own', 'mismatched_file'].includes(outcome) ? [{
+                  id: upload.id, avatar_user_id: pair[0], media_type: 'image/webp',
+                  size_bytes: file.sizeBytes, sha256: Buffer.from(outcome === 'own' ? file.sha256 : '0'.repeat(64), 'hex'),
+                }] : [] };
               }
               if (sql.startsWith('UPDATE')) pair = values;
               if (values) writes++;
               return { rowCount: 1 };
             },
           });
-          if (original) throw new DatabaseFailure('commit_unknown');
-          assert.match(commands.at(-1), /FOR UPDATE/);
+          if (number === 2) throw new DatabaseFailure('commit_unknown');
+          assert.ok(commands.some(sql => sql.includes('FOR UPDATE')));
           assert.ok(commands.includes("SET LOCAL transaction_timeout = '3s'"));
           return result;
         },
       };
-      const completion = new InitialSetupService(database).complete(input);
-      if (outcome === 'own') assert.deepEqual(await completion, { completed: true });
-      else await assert.rejects(completion, { code: outcome === 'another' ? 'setup_completed' : 'setup_outcome_unknown' });
-      assert.equal(transactions, 2);
-      assert.equal(writes, 4);
+      const service = new InitialSetupService(database, storage);
+      const call = body => service.complete(body, { contentType: multipart }, new AbortController().signal, Infinity);
+      const completion = call(setupBody());
+      if (scenario === 'own') assert.deepEqual(await completion, { completed: true });
+      else await assert.rejects(completion, { code: scenario === 'another' ? 'setup_completed' : 'setup_outcome_unknown' });
+      assert.equal(transactions, 3);
+      assert.equal(writes, 5);
+      assert.equal(removed, ['another', 'unfinished'].includes(scenario) ? 1 : 0);
+      if (scenario === 'cannot_lock') {
+        outcome = 'unfinished';
+        const unread = Readable.from((function* () { assert.fail('Reconciliation read a new POST'); })());
+        await assert.rejects(call(unread), { code: 'setup_busy' });
+        assert.equal(removed, 1);
+        assert.equal(writes, 5);
+      }
     });
   }
 });

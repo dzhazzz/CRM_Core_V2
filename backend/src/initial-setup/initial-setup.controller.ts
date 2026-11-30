@@ -1,14 +1,16 @@
 import { Controller, Get, Header, HttpCode, Logger, Post, Req, Res } from '@nestjs/common';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { performance } from 'node:perf_hooks';
 import { PublicRoute } from '../auth/auth.guard.js';
 import { DatabaseFailure } from '../database/database.service.js';
-import { checkSetupPost, readSetupJson, SETUP_COMPLETE_ACTION, SETUP_PATH, SetupFailure } from './initial-setup-http.js';
+import { FileStorageError } from '../file-storage/file-storage.client.js';
+import { checkSetupPost, SETUP_COMPLETE_ACTION, SETUP_PATH, SetupFailure } from './initial-setup-http.js';
+import { MultipartSetupError } from './initial-setup-multipart.js';
 import { InitialSetupService } from './initial-setup.service.js';
 
 @Controller(SETUP_PATH)
 export class InitialSetupController {
   private readonly logger = new Logger(InitialSetupController.name);
-  private completing = false;
 
   constructor(private readonly setup: InitialSetupService) {}
 
@@ -36,21 +38,37 @@ export class InitialSetupController {
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<{ completed: true }> {
+    const started = performance.now();
+    const responseDeadline = started + 90_000;
+    const cancellation = new AbortController();
+    const disconnect = () => cancellation.abort(new SetupFailure('invalid_request'));
+    let timer: NodeJS.Timeout | undefined;
     try {
-      checkSetupPost(request);
-      if (this.completing) {
-        response.setHeader('Retry-After', '1');
-        throw new SetupFailure('setup_busy');
-      }
-      this.completing = true;
-      try {
-        return await this.respond(async () => this.setup.complete(await readSetupJson(request)));
-      } finally {
-        this.completing = false;
-      }
+      const input = checkSetupPost(request);
+      request.once('aborted', disconnect);
+      response.once('close', disconnect);
+      if (request.destroyed || response.destroyed) disconnect();
+      const deadline = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          cancellation.abort(new SetupFailure('request_timeout'));
+          reject(new SetupFailure('setup_outcome_unknown'));
+        }, Math.max(0, responseDeadline - performance.now())).unref();
+      });
+      // Only the HTTP wait is raced. The service retains ownership of active work and recovery.
+      return await this.respond(() => Promise.race([
+        this.setup.complete(request, input, cancellation.signal, responseDeadline),
+        deadline,
+      ]));
     } catch (error) {
+      if (error instanceof SetupFailure && error.code === 'setup_busy' && !response.destroyed) {
+        response.setHeader('Retry-After', '1');
+      }
       if (!request.readableEnded && !response.destroyed) response.setHeader('Connection', 'close');
       throw error;
+    } finally {
+      clearTimeout(timer);
+      request.removeListener('aborted', disconnect);
+      response.removeListener('close', disconnect);
     }
   }
 
@@ -68,6 +86,18 @@ export class InitialSetupController {
       if (error instanceof SetupFailure) {
         if (error.getStatus() >= 500) this.logger.warn(error.code);
         throw error;
+      }
+      if (error instanceof MultipartSetupError) {
+        const fields = error.field && error.fieldCode ? [{ field: error.field, code: error.fieldCode }] : undefined;
+        throw new SetupFailure(error.code, fields);
+      }
+      if (error instanceof FileStorageError) {
+        if (error.code === 'payload_too_large') throw new SetupFailure('payload_too_large');
+        if (error.code === 'invalid_avatar' || error.code === 'invalid_avatar_crop') {
+          throw new SetupFailure('validation_failed', [{
+            field: error.code === 'invalid_avatar' ? 'avatar' : 'avatarCropSize', code: 'invalid_format',
+          }]);
+        }
       }
       if (error instanceof DatabaseFailure) {
         if (error.reason === 'unavailable') throw new SetupFailure('database_unavailable');

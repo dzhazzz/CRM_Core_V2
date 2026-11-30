@@ -1,5 +1,5 @@
 import { loginError } from '../../api/credentials';
-import { isJson, isRecord, requestOptions, withinRequestBudget } from '../../api/transport';
+import { isJson, isRecord, requestOptions, retryDeadline, withinRequestBudget } from '../../api/transport';
 
 const prefix = '/api/v1/auth';
 const statusFor = {
@@ -10,35 +10,31 @@ const statusFor = {
 } as const;
 
 export type AuthError = keyof typeof statusFor | 'unverified_response';
-export type Session = { user: { id: string; login: string; displayName: string }; expiresAt: string; csrfToken: string };
+export type Session = {
+  user: { id: string; login: string; lastName: string; firstName: string; middleName: string | null };
+  expiresAt: string;
+  csrfToken: string;
+};
 type Failure = { ok: false; code: AuthError; retryAt?: number };
 type Result<T> = { ok: true; value: T } | Failure;
 export type Credentials = { login: string; password: string };
 
+function isName(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value.trim() === value &&
+    [...value].length <= 100 && !/[\p{Cc}\p{Cs}]/u.test(value);
+}
+
 function sessionBody(body: unknown): body is Session {
   if (!isRecord(body) || Object.keys(body).length !== 3 || !isRecord(body.user) ||
-      Object.keys(body.user).length !== 3) return false;
-  const { id, login, displayName } = body.user;
+      Object.keys(body.user).length !== 5) return false;
+  const { id, login, lastName, firstName, middleName } = body.user;
   const { expiresAt, csrfToken } = body;
   return typeof id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) &&
     typeof login === 'string' && !loginError(login) &&
-    typeof displayName === 'string' && displayName.trim().length > 0 && [...displayName].length <= 128 &&
-    !/[\p{Cc}\p{Cs}]/u.test(displayName) &&
+    isName(lastName) && isName(firstName) && (middleName === null || isName(middleName)) &&
     typeof expiresAt === 'string' && Date.parse(expiresAt) > Date.now() &&
     new Date(expiresAt).toISOString() === expiresAt &&
     typeof csrfToken === 'string' && /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(csrfToken);
-}
-
-export function retryDeadline(value: string | null, now = Date.now()): number | undefined {
-  if (!value) return;
-  if (/^\d+$/.test(value)) {
-    const deadline = now + Number(value) * 1000;
-    if (Number.isSafeInteger(deadline)) return deadline;
-  } else {
-    const deadline = Date.parse(value);
-    // Retry-After accepts delta-seconds or an HTTP-date, not an arbitrary Date.parse input.
-    if (Number.isFinite(deadline) && new Date(deadline).toUTCString() === value) return deadline;
-  }
 }
 
 function failure(response: Response, body: unknown): Failure {

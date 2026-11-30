@@ -5,7 +5,7 @@ const login = 'test.admin';
 const password = ' frontend fixture e\u0301 ';
 const csrfToken = 'A'.repeat(43);
 const session = () => ({
-  user: { id: '10000000-0000-4000-8000-000000000001', login, displayName: 'Тестовый администратор' },
+  user: { id: '10000000-0000-4000-8000-000000000001', login, lastName: 'Тестовый', firstName: 'администратор', middleName: null },
   csrfToken, expiresAt: new Date(Date.now() + 60 * 60_000).toISOString(),
 });
 const reject = (route, status, code, headers) => route.fulfill({ status, headers, json: { error: { code } } });

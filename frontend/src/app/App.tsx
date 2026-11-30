@@ -6,6 +6,9 @@ import { useAuthentication } from '../features/auth/useAuthentication';
 export function App() {
   const { state, check, signIn, signOut } = useAuthentication();
   const continueToLogin = useCallback(() => void check('session'), [check]);
+  const name = state.phase === 'authorized'
+    ? [state.session.user.lastName, state.session.user.firstName, state.session.user.middleName].filter(Boolean).join(' ')
+    : '';
   return (
     <div className="shell">
       <header className="product">
@@ -24,7 +27,7 @@ export function App() {
       {state.phase === 'unavailable' && <AuthUnavailable onRetry={() => void check(state.check)} />}
       {state.phase === 'setup' && <SetupWizard onContinue={continueToLogin} />}
       {state.phase === 'login' && <LoginForm pending={Boolean(state.pending)} feedback={state.feedback} signIn={signIn} />}
-      {state.phase === 'authorized' && <AuthorizedArea name={state.session.user.displayName}
+      {state.phase === 'authorized' && <AuthorizedArea name={name}
         feedback={state.feedback} onLogout={() => void signOut()} />}
     </div>
   );

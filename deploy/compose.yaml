@@ -4,6 +4,15 @@ x-resource-labels: &resource-labels
   io.github.dzhazzz.crm-core.product: crm-core-v2
   io.github.dzhazzz.crm-core.installation-id: "${CRM_INSTALLATION_ID:?Set CRM_INSTALLATION_ID to a UUIDv4}"
 
+x-file-storage-secret-mount: &file-storage-secret-mount
+  type: volume
+  source: file-storage-secret
+  target: /run/secrets/crm-file-storage-token
+  read_only: true
+  volume:
+    subpath: crm-file-storage-token
+    nocopy: true
+
 services:
   app:
     image: "${CRM_APP_IMAGE:?Set CRM_APP_IMAGE to a fixed image tag}"
@@ -34,7 +43,11 @@ services:
     secrets:
       - crm-postgres-password
       - crm-redis-password
+    volumes:
+      - *file-storage-secret-mount
     networks:
+      files:
+        gw_priority: 0
       data:
         gw_priority: 0
       edge:
@@ -87,6 +100,32 @@ services:
       - data
     labels: *resource-labels
 
+  file-storage:
+    image: "${CRM_FILE_STORAGE_IMAGE:?Set CRM_FILE_STORAGE_IMAGE to a fixed image tag}"
+    platform: linux/amd64
+    user: "10501:10501"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+    cpus: 1.0
+    mem_limit: 512m
+    pids_limit: 64
+    stop_grace_period: 15s
+    expose:
+      - "3400"
+    volumes:
+      - *file-storage-secret-mount
+      - type: volume
+        source: files-data
+        target: /var/lib/crm-files
+        volume:
+          nocopy: false
+    networks:
+      - files
+    labels: *resource-labels
+
 networks:
   data:
     driver: bridge
@@ -95,9 +134,19 @@ networks:
   edge:
     driver: bridge
     labels: *resource-labels
+  files:
+    driver: bridge
+    internal: true
+    labels: *resource-labels
 
 volumes:
   postgres-data:
+    labels: *resource-labels
+  files-data:
+    driver: local
+    labels: *resource-labels
+  file-storage-secret:
+    driver: local
     labels: *resource-labels
 
 secrets:

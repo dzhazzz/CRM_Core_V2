@@ -2,15 +2,15 @@ import type { ErrorCode } from './setup-api';
 import type { Errors, FormField } from './setup-validation';
 
 export const labels: Record<FormField, string> = {
-  login: 'Логин', displayName: 'Отображаемое имя', password: 'Пароль', confirmPassword: 'Подтверждение пароля',
+  login: 'Логин', email: 'E-mail', password: 'Пароль', firstName: 'Имя', lastName: 'Фамилия',
+  middleName: 'Отчество', position: 'Должность', phone: 'Телефон', telegram: 'Telegram',
+  whatsapp: 'WhatsApp', max: 'MAX', avatar: 'Аватар',
   companyName: 'Название компании', language: 'Язык', baseCurrency: 'Основная валюта', timeZone: 'Часовой пояс',
 };
 
 export const hints: Partial<Record<FormField, string>> = {
   login: 'От 3 до 64 символов: строчные латинские буквы, цифры, точка, дефис и подчёркивание. Начните с буквы или цифры.',
-  displayName: 'До 128 символов.',
   password: 'От 15 до 128 символов. Пробелы в начале и конце входят в пароль.',
-  confirmPassword: 'Введите тот же пароль ещё раз.',
   companyName: 'До 200 символов.',
 };
 
@@ -19,14 +19,25 @@ export function fieldMessage(field: FormField, code: NonNullable<Errors[FormFiel
     case 'required': return 'Заполните это поле.';
     case 'invalid_type': return 'Проверьте значение поля.';
     case 'invalid_character': return 'В значении есть недопустимые символы.';
-    case 'invalid_format': return 'Проверьте формат логина.';
+    case 'invalid_format':
+      switch (field) {
+        case 'login': return 'Проверьте формат логина.';
+        case 'email': return 'Введите E-mail в формате имя@домен.';
+        case 'phone': return 'Проверьте номер и выбранный телефонный код. Не более 15 цифр вместе с кодом.';
+        case 'avatar': return 'Сервер не принял изображение или область кадрирования. Выберите изображение заново.';
+        default: return 'Проверьте формат значения.';
+      }
     case 'unsupported_value': return 'Выберите доступное значение из списка.';
-    case 'mismatch': return 'Пароли не совпадают.';
     case 'invalid_length':
       switch (field) {
         case 'login': return 'Введите от 3 до 64 символов.';
         case 'password': return 'Введите от 15 до 128 символов, не более 512 байт в UTF-8.';
-        case 'displayName': return 'Введите от 1 до 128 символов.';
+        case 'email': return 'Длина E-mail после обработки сервером должна быть не более 254 символов.';
+        case 'firstName':
+        case 'lastName':
+        case 'middleName':
+        case 'position': return 'Введите не более 100 символов.';
+        case 'avatar': return 'Выберите изображение размером до 5 МБ.';
         case 'companyName': return 'Введите от 1 до 200 символов.';
         default: return 'Проверьте длину значения.';
       }
