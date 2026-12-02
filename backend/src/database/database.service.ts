@@ -4,6 +4,7 @@ import { Pool } from 'pg';
 import type { PoolClient, QueryResult, QueryResultRow } from 'pg';
 import { DATABASE_CONFIG } from '../config/config.module.js';
 import type { DatabaseConfig } from '../config/configuration.js';
+import type { RequestDeadline } from '../security/request-deadline.js';
 
 export interface QueryExecutor {
   query<Row extends QueryResultRow>(sql: string, values?: readonly unknown[]): Promise<QueryResult<Row>>;
@@ -13,18 +14,20 @@ export interface TransactionOptions {
   signal?: AbortSignal;
   beforeBegin?: () => void;
   beforeCommit?: () => void;
-  // Read-only reconciliation can interrupt PostgreSQL I/O by discarding the lease.
+  // Interrupt PostgreSQL I/O by discarding the lease. A sent COMMIT can be uncertain.
   interruptOnAbort?: true;
+  checkDeadline?: () => void;
+  reportDeadlock?: true;
   // Callers recording an XID can demand independent confirmation of any failed COMMIT.
   verifyCommitOnError?: true;
 }
 
-type Failure = 'unavailable' | 'query_failed' | 'lock_timeout' | 'commit_unknown' | 'startup_timeout' |
+type Failure = 'unavailable' | 'query_failed' | 'lock_timeout' | 'deadlock' | 'commit_unknown' | 'startup_timeout' |
   'startup_authentication' | 'startup_database_missing' | 'startup_rejected' |
   'startup_schema_unavailable' | 'startup_schema_incompatible' |
   'startup_installation_invalid' | 'startup_schema_check_failed' | 'shutdown_timeout';
 
-const REQUIRED_SCHEMA_VERSION = 4;
+const REQUIRED_SCHEMA_VERSION = 5;
 
 function isUuid(value: unknown): boolean {
   return typeof value === 'string' && value.length === 36 &&
@@ -157,20 +160,33 @@ export class DatabaseService implements QueryExecutor {
     }
   }
 
-  async query<Row extends QueryResultRow>(sql: string, values: readonly unknown[] = []): Promise<QueryResult<Row>> {
+  async query<Row extends QueryResultRow>(
+    sql: string, values: readonly unknown[] = [], deadline?: RequestDeadline,
+  ): Promise<QueryResult<Row>> {
+    deadline?.check();
     let client: PoolClient;
     try {
-      client = await this.acquire();
+      client = await this.checkout(deadline?.signal);
     } catch {
+      deadline?.check();
       throw new DatabaseFailure('unavailable');
     }
     let destroy = false;
+    const interrupt = () => this.release(client, true);
+    deadline?.signal.addEventListener('abort', interrupt, { once: true });
     try {
-      return await client.query<Row>(sql, [...values]);
+      deadline?.check();
+      deadline?.signal.throwIfAborted();
+      const query = client.query<Row>(sql, [...values]);
+      const result = await (deadline ? withSignal(query, deadline.signal) : query);
+      deadline?.check();
+      return result;
     } catch (error) {
-      destroy = isTemporary(error) || this.stopping.signal.aborted;
+      destroy = isTemporary(error) || this.stopping.signal.aborted || deadline?.signal.aborted === true;
+      deadline?.check();
       throw new DatabaseFailure(destroy ? 'unavailable' : 'query_failed');
     } finally {
+      deadline?.signal.removeEventListener('abort', interrupt);
       this.release(client, destroy);
     }
   }
@@ -180,11 +196,12 @@ export class DatabaseService implements QueryExecutor {
     options: TransactionOptions = {},
   ): Promise<T> {
     const interruptSignal = options.interruptOnAbort ? options.signal : undefined;
+    options.checkDeadline?.();
     let client: PoolClient;
     try {
-      const checkout = this.acquire(interruptSignal);
-      client = await (interruptSignal ? withSignal(checkout, interruptSignal) : checkout);
+      client = await this.checkout(interruptSignal);
     } catch {
+      options.checkDeadline?.();
       interruptSignal?.throwIfAborted();
       throw new DatabaseFailure('unavailable');
     }
@@ -198,8 +215,12 @@ export class DatabaseService implements QueryExecutor {
       active = false;
       this.release(client, true);
     };
-    const execute = async <Row extends QueryResultRow>(sql: string, values?: readonly unknown[]) => {
+    const execute = async <Row extends QueryResultRow>(
+      sql: string, values?: readonly unknown[], beforeSend?: () => void,
+    ) => {
+      options.checkDeadline?.();
       interruptSignal?.throwIfAborted();
+      beforeSend?.();
       const query = client.query<Row>(sql, values && [...values]);
       const result = await (interruptSignal ? withSignal(query, interruptSignal) : query);
       interruptSignal?.throwIfAborted();
@@ -220,7 +241,9 @@ export class DatabaseService implements QueryExecutor {
             return await execute<Row>(sql, values);
           } catch (error) {
             destroy ||= isTemporary(error);
-            const reason = errorCode(error) === '55P03' ? 'lock_timeout' : 'query_failed';
+            const code = errorCode(error);
+            const reason = code === '55P03' ? 'lock_timeout' :
+              code === '40P01' && options.reportDeadlock ? 'deadlock' : 'query_failed';
             queryFailure = new DatabaseFailure(destroy ? 'unavailable' : reason, uniqueViolation(error));
             throw queryFailure;
           }
@@ -229,10 +252,11 @@ export class DatabaseService implements QueryExecutor {
       if (queryFailure) throw queryFailure;
       // Cancellation is checked before sending COMMIT. Once sent, its outcome must be resolved separately.
       options.signal?.throwIfAborted();
-      options.beforeCommit?.();
       active = false;
-      committing = true;
-      const commit = await execute('COMMIT');
+      const commit = await execute('COMMIT', undefined, () => {
+        options.beforeCommit?.();
+        committing = true;
+      });
       if (commit.command !== 'COMMIT') throw new DatabaseFailure('query_failed');
       return result;
     } catch (error) {
@@ -241,6 +265,7 @@ export class DatabaseService implements QueryExecutor {
       if (!beginning) throw error;
       const lost = isTemporary(error);
       const code = errorCode(error);
+      const deadlock = options.reportDeadlock && code === '40P01';
       const uncertainCommit = committing && (options.verifyCommitOnError ||
         (!(error instanceof DatabaseFailure) && (lost || code === '40003' || !/^[0-9A-Z]{5}$/.test(code))));
       destroy ||= lost || uncertainCommit;
@@ -253,12 +278,25 @@ export class DatabaseService implements QueryExecutor {
       }
       if (uncertainCommit) throw new DatabaseFailure('commit_unknown');
       if (lost) throw new DatabaseFailure('unavailable');
+      if (deadlock) throw new DatabaseFailure('deadlock');
       if (!began || committing) throw new DatabaseFailure('query_failed');
       throw error;
     } finally {
       active = false;
       interruptSignal?.removeEventListener('abort', interrupt);
       this.release(client, destroy);
+    }
+  }
+
+  private async checkout(signal?: AbortSignal): Promise<PoolClient> {
+    const pending = this.acquire(signal);
+    if (!signal) return pending;
+    try {
+      return await withSignal(pending, signal);
+    } catch (error) {
+      // Cancellation may win after acquire registered a lease but before it was delivered.
+      if (signal.aborted) void pending.then(client => this.release(client, false), () => {});
+      throw error;
     }
   }
 

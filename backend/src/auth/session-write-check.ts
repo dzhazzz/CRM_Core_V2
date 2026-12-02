@@ -3,13 +3,23 @@ import { DatabaseFailure } from '../database/database.service.js';
 import { AuthFailure } from './auth-http.js';
 
 export type SessionActor = Readonly<{ userId: string; digest: Buffer }>;
+export type LockedSessionUser = { status: string; role: unknown; auth_version: string };
 
 export async function lockCurrentSession(client: QueryExecutor, actor: SessionActor): Promise<unknown> {
   try {
-    const { rows: [user] } = await client.query<{ status: string; role: unknown; auth_version: string }>(`
+    const { rows: [user] } = await client.query<LockedSessionUser>(`
       SELECT status, role, auth_version FROM crm.users WHERE id = $1 FOR SHARE`, [actor.userId]);
-    if (user?.status !== 'active') throw new AuthFailure('session_required');
+    return await lockSessionForUser(client, actor, user);
+  } catch (error) {
+    throw sessionLockError(error);
+  }
+}
 
+export async function lockSessionForUser(
+  client: QueryExecutor, actor: SessionActor, user: LockedSessionUser | undefined,
+): Promise<unknown> {
+  if (user?.status !== 'active') throw new AuthFailure('session_required');
+  try {
     const locked = await client.query(`
       SELECT user_id FROM crm.auth_sessions
       WHERE user_id = $1 AND token_digest = $2 AND auth_version = $3 FOR SHARE`,
@@ -22,9 +32,11 @@ export async function lockCurrentSession(client: QueryExecutor, actor: SessionAc
     if (session?.session_current !== true) throw new AuthFailure('session_required');
     return user.role;
   } catch (error) {
-    if (error instanceof DatabaseFailure && error.reason !== 'lock_timeout') {
-      throw new AuthFailure('auth_unavailable');
-    }
-    throw error;
+    throw sessionLockError(error);
   }
+}
+
+function sessionLockError(error: unknown): unknown {
+  return error instanceof DatabaseFailure && error.reason !== 'lock_timeout' && error.reason !== 'deadlock'
+    ? new AuthFailure('auth_unavailable') : error;
 }

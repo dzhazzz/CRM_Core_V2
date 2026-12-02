@@ -12,6 +12,7 @@ import { registerFrontendStatic } from './frontend-static.js';
 import { authRawRoutes } from './auth/auth-http.js';
 import { usersRawRoute } from './users/users-http.js';
 import { usersCreateRawRoute } from './users/users-create-http.js';
+import { usersProfileRawRoute } from './users/users-profile-http.js';
 
 const logger = new Logger('Bootstrap');
 let app: INestApplication | undefined;
@@ -19,7 +20,7 @@ let shutdown: HttpShutdownService | undefined;
 try {
   // Register the standard parsers alongside the routes that validate the raw stream.
   app = await NestFactory.create(AppModule, { abortOnError: false, bodyParser: false });
-  registerHttpBodyParsers(app, [...authRawRoutes, usersRawRoute, usersCreateRawRoute]);
+  registerHttpBodyParsers(app, [...authRawRoutes, usersRawRoute, usersCreateRawRoute, usersProfileRawRoute]);
   registerFrontendStatic(app);
   const httpShutdown: HttpShutdownService = app.get(HttpShutdownService);
   shutdown = httpShutdown;

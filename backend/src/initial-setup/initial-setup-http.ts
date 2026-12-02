@@ -26,11 +26,16 @@ export class SetupFailure extends HttpException {
   }
 }
 
+type RawHandler = (request: IncomingMessage, response: ServerResponse) => boolean;
+
 export type RawRoute = {
   method: 'get' | 'post';
   path: string;
-  accept?: (request: IncomingMessage, response: ServerResponse) => boolean;
+  accept?: RawHandler;
   alias?: (request: IncomingMessage) => boolean;
+} | {
+  match: (request: IncomingMessage) => boolean;
+  accept: RawHandler;
 };
 
 export function registerHttpBodyParsers(app: INestApplication, rawRoutes: readonly RawRoute[] = []): void {
@@ -42,18 +47,26 @@ export function registerHttpBodyParsers(app: INestApplication, rawRoutes: readon
   // that the controller must reject before anything reads their body.
   const adapter = app.getHttpAdapter();
   const routes: readonly RawRoute[] = [{ method: 'post', path: SETUP_COMPLETE_PATH }, ...rawRoutes];
-  for (const { method, path, accept } of routes) {
-    adapter[method](path, (request: IncomingMessage, response: ServerResponse, next) => {
-      if (accept && !accept(request, response)) return;
+  for (const route of routes) {
+    const handle = (request: IncomingMessage, response: ServerResponse, next?: Function) => {
+      if (route.accept && !route.accept(request, response)) return;
       rawRequests.add(request);
       next?.();
-    });
+    };
+    if ('match' in route) {
+      app.use((request: IncomingMessage, response: ServerResponse, next: () => void) => {
+        if (route.match(request)) handle(request, response, next);
+        else next();
+      });
+    } else {
+      adapter[route.method](route.path, handle);
+    }
   }
 
-  const aliasRoutes = rawRoutes.filter(route => route.alias);
+  const aliasRoutes = rawRoutes.filter(route => 'method' in route && route.alias);
   if (aliasRoutes.length) {
     app.use((request: IncomingMessage, response: ServerResponse, next: () => void) => {
-      const match = aliasRoutes.find(route => request.method === route.method.toUpperCase() && route.alias?.(request));
+      const match = aliasRoutes.find(route => 'method' in route && request.method === route.method.toUpperCase() && route.alias?.(request));
       if (match?.accept && !match.accept(request, response)) return;
       next();
     });

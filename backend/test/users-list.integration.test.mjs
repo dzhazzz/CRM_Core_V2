@@ -2,7 +2,9 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { NestFactory } from '@nestjs/core';
@@ -21,7 +23,8 @@ import { usersRawRoute } from '../../dist/backend/users/users-http.js';
 // credentials. Set the standard CRM_PG_* and CRM_REDIS_* configuration and CRM_PUBLIC_ORIGIN,
 // plus CRM_TEST_USERS_ADMIN_PASSWORD_FILE and CRM_TEST_USERS_MIGRATOR_PASSWORD_FILE.
 // For an atypical PATH use CRM_TEST_USERS_BASH and CRM_TEST_USERS_PSQL. This test runs
-// the migration and seeds the database, so a new disposable database is needed for a rerun.
+// the historical migration at 000004, then applies the current plan before testing the API.
+// It seeds the database, so a new disposable database is needed for a rerun.
 const enabled = process.env.CRM_TEST_USERS_01_C === '1';
 const migrations = fileURLToPath(new URL('../migrations/', import.meta.url));
 const baseManifest = new URL('../migrations/manifest.tsv', import.meta.url);
@@ -38,14 +41,33 @@ function tool(command, args, options) {
   return result;
 }
 
-function runPlan(config, migratorPassword, mode) {
-  const generated = tool(process.env.CRM_TEST_USERS_BASH || 'bash', ['render-plan.sh', mode], { cwd: migrations });
+function runPlan(config, migratorPassword, mode, bundle = migrations) {
+  const generated = tool(process.env.CRM_TEST_USERS_BASH || 'bash', ['render-plan.sh', mode], { cwd: bundle });
   assert.equal(generated.status, 0, 'Isolated migration plan generation failed');
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^PG/i.test(name)));
   return tool(process.env.CRM_TEST_USERS_PSQL || 'psql', [
     '-X', '-w', '-h', config.host, '-p', String(config.port), '-U', 'crm_migrator',
     '-d', config.database, '-v', 'crm_db=' + config.database, '-v', 'ON_ERROR_STOP=1', '-f', '-',
   ], { input: generated.stdout, env: { ...env, PGPASSWORD: migratorPassword } });
+}
+
+async function historicalBundle(t) {
+  const bundle = await mkdtemp(join(tmpdir(), 'crm-users-01-schema-4-'));
+  t.after(() => rm(bundle, { recursive: true, force: true }));
+  const rows = (await readFile(baseManifest, 'utf8')).trimEnd().split('\n').slice(2, 7);
+  assert.equal(rows.at(-1).split('\t')[0], '000004');
+  await mkdir(join(bundle, 'sql'));
+  for (const row of rows) {
+    const [, name, sha256] = row.split('\t');
+    const source = join(migrations, 'sql', name);
+    assert.equal(createHash('sha256').update(await readFile(source)).digest('hex'), sha256);
+    await copyFile(source, join(bundle, 'sql', name));
+  }
+  for (const name of ['render-plan.sh', 'validate-roles.sql']) {
+    await copyFile(join(migrations, name), join(bundle, name));
+  }
+  await writeFile(join(bundle, 'manifest.tsv'), ['format\t1', 'last_id\t000004', ...rows, ''].join('\n'));
+  return bundle;
 }
 
 async function snapshot(admin) {
@@ -130,6 +152,8 @@ test('USERS-01-C migration, grants and Backend against an isolated PostgreSQL 17
   assert.equal((await admin.query('SELECT completed_at FROM crm.installation_state WHERE id = 1')).rows[0].completed_at, null);
   assert.equal((await admin.query('SELECT count(*)::int AS count FROM crm.users')).rows[0].count, 0);
   const before = await snapshot(admin);
+  const bundle4 = await historicalBundle(t);
+  const plan4 = mode => runPlan(options, migratorPassword, mode, bundle4);
   const syntheticToken = Buffer.alloc(32, 33).toString('base64url');
 
   const oldApp = await createApp(syntheticToken);
@@ -140,7 +164,7 @@ test('USERS-01-C migration, grants and Backend against an isolated PostgreSQL 17
     await oldApp.close();
   }
 
-  assert.equal(runPlan(options, migratorPassword, 'check').status, 0);
+  assert.equal(plan4('check').status, 0);
   assert.deepEqual(await snapshot(admin), before);
   await assert.rejects(client.query('SELECT role FROM crm.users'), { code: '42501' });
   await assert.rejects(client.query('SELECT time_zone FROM crm.settings'), { code: '42501' });
@@ -149,7 +173,7 @@ test('USERS-01-C migration, grants and Backend against an isolated PostgreSQL 17
   await admin.query('GRANT SELECT (updated_at) ON crm.users TO crm_app');
   try {
     const drifted = await snapshot(admin);
-    const failed = runPlan(options, migratorPassword, 'apply');
+    const failed = plan4('apply');
     assert.notEqual(failed.status, 0);
     assert.match(failed.stderr, /P0001/);
     assert.deepEqual(await snapshot(admin), drifted);
@@ -159,11 +183,11 @@ test('USERS-01-C migration, grants and Backend against an isolated PostgreSQL 17
   }
   assert.deepEqual(await snapshot(admin), before);
 
-  assert.equal(runPlan(options, migratorPassword, 'apply').status, 0);
+  assert.equal(plan4('apply').status, 0);
   const after = await snapshot(admin);
   assert.equal(after.history.length, before.history.length + 1);
   assert.deepEqual(after.history.slice(0, -1), before.history);
-  const [, filename, checksum] = (await readFile(baseManifest, 'utf8')).trimEnd().split('\n').at(-1).split('\t');
+  const [, filename, checksum] = (await readFile(join(bundle4, 'manifest.tsv'), 'utf8')).trimEnd().split('\n').at(-1).split('\t');
   const migration = await readFile(new URL('sql/' + filename, new URL('./', baseManifest)));
   assert.deepEqual(after.history.at(-1), { version: 4, filename, sha256: checksum });
   assert.equal(createHash('sha256').update(migration).digest('hex'), checksum);
@@ -180,8 +204,8 @@ test('USERS-01-C migration, grants and Backend against an isolated PostgreSQL 17
            has_any_column_privilege('public','crm.users','SELECT') AS public_users,
            has_any_column_privilege('public','crm.settings','SELECT') AS public_settings`)).rows,
   [{ users: false, settings: false, public_users: false, public_settings: false }]);
-  assert.equal(runPlan(options, migratorPassword, 'check').status, 0);
-  assert.equal(runPlan(options, migratorPassword, 'apply').status, 0);
+  assert.equal(plan4('check').status, 0);
+  assert.equal(plan4('apply').status, 0);
   assert.deepEqual(await snapshot(admin), after);
   for (const statement of [
     'SELECT * FROM crm.users', 'SELECT updated_at FROM crm.users',
@@ -189,6 +213,8 @@ test('USERS-01-C migration, grants and Backend against an isolated PostgreSQL 17
     "UPDATE crm.users SET first_name = 'fixture' WHERE false", 'DELETE FROM crm.users WHERE false',
   ]) await assert.rejects(client.query(statement), { code: '42501' });
 
+  assert.equal(runPlan(options, migratorPassword, 'apply').status, 0);
+  assert.deepEqual((await admin.query('SELECT version FROM crm.schema_version')).rows, [{ version: 5 }]);
   const app = await createApp(syntheticToken);
   t.after(() => app.close());
   await app.get(DatabaseService).verifyStartup();

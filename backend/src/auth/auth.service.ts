@@ -5,6 +5,7 @@ import { DatabaseFailure, DatabaseService } from '../database/database.service.j
 import { PasswordWorkBusy, verifyPassword } from '../security/password-hash.js';
 import { AuthFailure, sessionDigest } from './auth-http.js';
 import { LoginRateLimit } from './login-rate-limit.js';
+import type { RequestDeadline } from '../security/request-deadline.js';
 
 type UserRow = { id: string; login: string; last_name: string; first_name: string; middle_name: string | null };
 type CredentialsRow = Pick<UserRow, 'id' | 'login'> & { status: string; password_hash: string; auth_version: string };
@@ -81,19 +82,19 @@ export class AuthService implements OnApplicationBootstrap, OnModuleDestroy {
     });
   }
 
-  async requireSession(secret: Buffer): Promise<VerifiedSession> {
+  async requireSession(secret: Buffer, deadline?: RequestDeadline): Promise<VerifiedSession> {
     return this.withAuthErrors(async () => {
       const { rows: [session] } = await this.database.query<VerifiedSessionRow>(`
         SELECT u.id, u.login, u.last_name, u.first_name, u.middle_name, s.expires_at, u.role
         FROM crm.auth_sessions s JOIN crm.users u ON u.id = s.user_id
         WHERE s.token_digest = $1 AND s.expires_at > clock_timestamp()
-          AND u.status = 'active' AND u.auth_version = s.auth_version`, [sessionDigest(secret)]);
+          AND u.status = 'active' AND u.auth_version = s.auth_version`, [sessionDigest(secret)], deadline);
       if (!session) throw new AuthFailure('session_required');
       return {
         publicSession: this.sessionFrom(session),
         authorization: { userId: session.id, role: session.role },
       };
-    });
+    }, deadline);
   }
 
   async logout(session: ActiveSession, secret: Buffer): Promise<void> {
@@ -129,10 +130,11 @@ export class AuthService implements OnApplicationBootstrap, OnModuleDestroy {
     }
   }
 
-  private async withAuthErrors<T>(operation: () => Promise<T>): Promise<T> {
+  private async withAuthErrors<T>(operation: () => Promise<T>, deadline?: RequestDeadline): Promise<T> {
     try {
       return await operation();
     } catch (error) {
+      deadline?.check();
       if (error instanceof AuthFailure) throw error;
       if (error instanceof PasswordWorkBusy) throw new AuthFailure('auth_busy', 1);
       const code = error instanceof DatabaseFailure && error.reason === 'commit_unknown'

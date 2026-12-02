@@ -13,6 +13,8 @@ const statuses = {
   users_list_failed: 500,
   invalid_json: 400,
   duplicate_field: 400,
+  user_not_found: 404,
+  method_not_allowed: 405,
   request_timeout: 408,
   login_conflict: 409,
   email_conflict: 409,
@@ -24,6 +26,10 @@ const statuses = {
   user_create_timeout: 503,
   user_create_outcome_unknown: 503,
   user_create_failed: 500,
+  user_profile_failed: 500,
+  user_update_failed: 500,
+  user_update_timeout: 503,
+  user_update_outcome_unknown: 503,
 } as const;
 
 export class UsersFailure extends HttpException {

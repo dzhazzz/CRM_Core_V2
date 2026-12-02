@@ -19,6 +19,12 @@ export function requireUsersContext(
   context: ExecutionContext, permissions: PermissionEngine, permission: UsersPermission,
 ): true {
   const request = context.switchToHttp().getRequest<Partial<AuthenticatedRequest>>();
+  return requireUsersRequest(request, permissions, permission);
+}
+
+export function requireUsersRequest(
+  request: Partial<AuthenticatedRequest>, permissions: PermissionEngine, permission: UsersPermission,
+): true {
   const authorization = request[authorizationContext];
   const userId = request[activeSession]?.user?.id;
   if (!authorization || !userId || authorization.userId !== userId) {

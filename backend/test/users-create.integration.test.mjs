@@ -18,7 +18,7 @@ import { registerHttpBodyParsers } from '../../dist/backend/initial-setup/initia
 import { usersCreateRawRoute } from '../../dist/backend/users/users-create-http.js';
 import { usersRawRoute } from '../../dist/backend/users/users-http.js';
 
-// USERS-02-C only. Provision a disposable PostgreSQL 17.12 database at version 4 manually.
+// Provision a disposable PostgreSQL 17.12 database at the current version 5 manually.
 // Set the standard CRM_* configuration, CRM_TEST_USERS_02=1 and CRM_TEST_USERS_02_ADMIN_PASSWORD_FILE.
 // Optional CRM_TEST_USERS_02_REAL_STORAGE=1 uses the authorized test instance of File Storage.
 // For HTTPS set CRM_TEST_USERS_02_CADDY_ORIGIN or CRM_TEST_USERS_02_EXTERNAL_ORIGIN and trust its test CA.
@@ -148,7 +148,7 @@ function unfinished(url, headers, protocol, status, code) {
   });
 }
 
-test('USERS-02-C exercises production DI, PostgreSQL 17.12 and scheme 000004', { skip: !enabled, timeout: 240_000 }, async t => {
+test('USERS-02 regression exercises production DI, PostgreSQL 17.12 and scheme 000005', { skip: !enabled, timeout: 240_000 }, async t => {
   const config = loadConfiguration();
   assert.match(config.database.database, /^crm_users_02_c_[a-z0-9]{1,32}$/);
   assert.equal(config.database.user, 'crm_app');
@@ -160,7 +160,7 @@ test('USERS-02-C exercises production DI, PostgreSQL 17.12 and scheme 000004', {
   t.after(() => admin.end());
   assert.deepEqual((await admin.query("SELECT current_setting('server_version_num') AS version, pg_is_in_recovery() AS standby")).rows,
     [{ version: '170012', standby: false }]);
-  assert.deepEqual((await admin.query('SELECT version FROM crm.schema_version')).rows, [{ version: 4 }]);
+  assert.deepEqual((await admin.query('SELECT version FROM crm.schema_version')).rows, [{ version: 5 }]);
   assert.equal((await admin.query('SELECT count(*)::int AS count FROM crm.users')).rows[0].count, 0);
   assert.equal((await admin.query('SELECT completed_at FROM crm.installation_state WHERE id = 1')).rows[0].completed_at, null);
 

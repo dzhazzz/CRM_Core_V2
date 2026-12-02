@@ -5,5 +5,11 @@
 	}
 	header @boundedBodyH1 Connection close
 
+	@profilePatchH1 {
+		method PATCH
+		expression `{http.request.proto} == "HTTP/1.1" && {http.request.uri}.matches("^/api/v1/users/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")`
+	}
+	header @profilePatchH1 Connection close
+
 	reverse_proxy app:3000
 }
