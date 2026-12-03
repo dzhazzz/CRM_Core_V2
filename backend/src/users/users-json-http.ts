@@ -9,7 +9,11 @@ const jsonType = /^application\/json(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8
 const bodyLimit = 65_536;
 const responseBudget = 15_000;
 
-export type UsersJsonOperation = RequestDeadline & { beforeCommit: () => void };
+export type UsersJsonOperation = RequestDeadline & {
+  deadline: number;
+  beforeCommit: () => void;
+  confirmCommit: () => void;
+};
 const operations = new WeakMap<IncomingMessage, UsersJsonOperation>();
 
 export function matchesUsersPath(request: IncomingMessage, candidatePath: RegExp): boolean {
@@ -30,7 +34,7 @@ export function replyUsersError(request: IncomingMessage, response: ServerRespon
   return false;
 }
 
-function validJsonFraming(request: IncomingMessage): boolean {
+export function validUsersBodyFraming(request: IncomingMessage): boolean {
   const { 'content-length': length, 'transfer-encoding': transfer } = request.headersDistinct;
   if (request.httpVersionMajor >= 2) {
     return !transfer && (!length || (length.length === 1 && /^[1-9][0-9]*$/.test(length[0])));
@@ -45,13 +49,29 @@ type DeadlineErrors = Readonly<{ timeout: UsersFailure['code']; outcomeUnknown: 
 export function acceptUsersJson(
   request: IncomingMessage, response: ServerResponse, errors: DeadlineErrors,
 ): boolean {
-  const http1 = request.httpVersionMajor === 1;
-  if (http1) response.setHeader('Connection', 'close');
-  if (!validJsonFraming(request)) return replyUsersError(request, response, new UsersFailure('invalid_request'));
+  return acceptUsersMutation(request, response, errors, { hasBody: true });
+}
 
-  const deadline = performance.now() + responseBudget;
+export function hasNoUsersBody(request: IncomingMessage): boolean {
+  const { 'content-length': length, 'transfer-encoding': transfer } = request.headersDistinct;
+  return !transfer && (!length || (length.length === 1 && length[0] === '0'));
+}
+
+export function acceptUsersMutation(
+  request: IncomingMessage, response: ServerResponse, errors: DeadlineErrors,
+  { hasBody, budget = responseBudget }: { hasBody: boolean; budget?: number },
+): boolean {
+  const http1 = request.httpVersionMajor === 1;
+  const validFraming = hasBody ? validUsersBodyFraming(request) : hasNoUsersBody(request);
+  if (http1 && (hasBody || !validFraming)) response.setHeader('Connection', 'close');
+  if (!validFraming) {
+    return replyUsersError(request, response, new UsersFailure('invalid_request'));
+  }
+
+  const deadline = performance.now() + budget;
   const controller = new AbortController();
   let commitSent = false;
+  let committed = false;
   const expire = () => controller.abort(new UsersFailure(commitSent ? errors.outcomeUnknown : errors.timeout));
   const check = () => {
     if (performance.now() >= deadline) expire();
@@ -61,12 +81,12 @@ export function acceptUsersJson(
     check();
     commitSent = true;
   };
-  const operation = { signal: controller.signal, check, beforeCommit };
+  const operation = { deadline, signal: controller.signal, check, beforeCommit, confirmCommit: () => { committed = true; } };
   operations.set(request, operation);
   requestDeadlines.set(request, operation);
   const disconnect = () => controller.abort(new UsersFailure(commitSent ? errors.outcomeUnknown : 'invalid_request'));
   const consumed = () => {
-    if (http1 && !response.headersSent) response.removeHeader('Connection');
+    if (hasBody && http1 && !response.headersSent) response.removeHeader('Connection');
   };
   const cleanup = () => {
     clearTimeout(timer);
@@ -81,8 +101,10 @@ export function acceptUsersJson(
   };
   const timer = setTimeout(() => {
     expire();
-    if (!response.headersSent && !response.destroyed) replyUsersError(request, response, controller.signal.reason as UsersFailure);
-  }, responseBudget).unref();
+    if (!committed && !response.headersSent && !response.destroyed) {
+      replyUsersError(request, response, controller.signal.reason as UsersFailure);
+    }
+  }, budget).unref();
   request.once('aborted', disconnect);
   request.once('end', consumed);
   response.once('close', closed);

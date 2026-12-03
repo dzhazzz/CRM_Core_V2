@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AuthFailure } from '../auth/auth-http.js';
-import { lockSessionForUser } from '../auth/session-write-check.js';
+import { lockSessionForUser, lockUsersInOrder } from '../auth/session-write-check.js';
 import type { LockedSessionUser, SessionActor } from '../auth/session-write-check.js';
 import { DatabaseFailure, DatabaseService } from '../database/database.service.js';
 import type { QueryExecutor } from '../database/database.service.js';
@@ -25,16 +25,6 @@ async function prepareChange(action: AccountAction, body: Record<string, unknown
     delete body.password;
   }
   return { kind: action, hash: await hashPassword(password) };
-}
-
-async function lockUsers(client: QueryExecutor, actorId: string, targetId: string) {
-  const users = new Map<string, LockedSessionUser>();
-  for (const id of [actorId, targetId].sort()) {
-    const { rows: [user] } = await client.query<LockedSessionUser & { id: string }>(`
-      SELECT id, status, role, auth_version FROM crm.users WHERE id = $1::uuid FOR UPDATE`, [id]);
-    if (user) users.set(id, user);
-  }
-  return users;
 }
 
 async function applyChange(client: QueryExecutor, id: string, target: LockedSessionUser, change: AccountChange) {
@@ -77,7 +67,7 @@ export class UsersAccountService {
         await client.query("SET LOCAL transaction_timeout = '3s'");
         await client.query("SET LOCAL lock_timeout = '1s'");
 
-        const users = await lockUsers(client, actor.userId, id);
+        const users = await lockUsersInOrder(client, actor.userId, id);
         const role = await lockSessionForUser(client, actor, users.get(actor.userId));
         requireUsersPermission(this.permissions, policy.permission, role);
         const target = users.get(id);

@@ -87,12 +87,25 @@ export function usersCreateBody(request: IncomingMessage): CreateBody {
     return { kind: 'json', contentType, contentLength };
   }
   if (/^multipart\/form-data(?:[ \t]*;|$)/i.test(contentType)) {
-    const boundary = multipartType.exec(contentType);
-    if (!boundary || (boundary[1] ?? boundary[2]).endsWith(' ')) throw new UsersFailure('invalid_request');
-    if (contentLength !== undefined && contentLength > maxAvatarBody) throw new UsersFailure('payload_too_large');
-    return { kind: 'multipart', contentType, contentLength };
+    return usersMultipartBody(request);
   }
   throw new UsersFailure('unsupported_media_type');
+}
+
+export function usersMultipartBody(request: IncomingMessage): {
+  kind: 'multipart'; contentType: string; contentLength?: number;
+} {
+  const { 'content-encoding': encoding, 'content-type': type, 'content-length': length } = request.headersDistinct;
+  if (type?.length !== 1 || !/^multipart\/form-data(?:[ \t]*;|$)/i.test(type[0]) ||
+      (encoding && (encoding.length !== 1 || !/^identity$/i.test(encoding[0])))) {
+    throw new UsersFailure('unsupported_media_type');
+  }
+  const contentType = type[0];
+  const boundary = multipartType.exec(contentType);
+  if (!boundary || (boundary[1] ?? boundary[2]).endsWith(' ')) throw new UsersFailure('invalid_request');
+  const contentLength = length ? Number(length[0]) : undefined;
+  if (contentLength !== undefined && contentLength > maxAvatarBody) throw new UsersFailure('payload_too_large');
+  return { kind: 'multipart', contentType, contentLength };
 }
 
 function encodedUsersAlias(request: IncomingMessage): boolean {

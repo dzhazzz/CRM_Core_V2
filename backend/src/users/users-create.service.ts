@@ -11,6 +11,7 @@ import type { QueryExecutor } from '../database/database.service.js';
 import { FileStorageClient, FileStorageError } from '../file-storage/file-storage.client.js';
 import type { UploadAttempt } from '../file-storage/file-storage.client.js';
 import { MultipartAvatarError, readAvatarMultipart } from '../file-storage/avatar-multipart.js';
+import { publishPreparedAvatar } from '../file-storage/avatar-publication.js';
 import type { AvatarUpload } from '../file-storage/avatar-multipart.js';
 import { PermissionEngine } from '../permissions/permission-engine.js';
 import { requireUsersPermission } from '../permissions/users-permission.js';
@@ -169,15 +170,8 @@ export class UsersCreateService {
     checkDeadline(operation, 20_000);
     attempt.avatar = { id: avatar.attempt.id, ...result };
     attempt.publicationStarted = true;
-    try {
-      await this.storage.publish(avatar.attempt, result, operation.signal);
-    } catch (error) {
-      if (!(error instanceof FileStorageError) ||
-          !(['storage_timeout', 'storage_unavailable', 'invalid_storage_response'].includes(error.code) ||
-            (error.code === 'unexpected_storage_status' && (error.status ?? 0) >= 500))) throw error;
-      checkDeadline(operation, 20_000);
-      await this.storage.publish(avatar.attempt, result, operation.signal);
-    }
+    await publishPreparedAvatar(this.storage, avatar.attempt, result, operation.signal,
+      () => checkDeadline(operation, 20_000));
     attempt.published = true;
   }
 

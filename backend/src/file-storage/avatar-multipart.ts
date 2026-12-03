@@ -39,6 +39,7 @@ function invalidField(field: string, code: string): never {
 
 type MultipartProfile<T> = {
   names: ReadonlySet<string>;
+  avatarRequired?: true;
   partLimit: number;
   fileLimit: number;
   fieldLimit: number;
@@ -185,6 +186,7 @@ export async function readAvatarMultipart<T>(
       const mediaType = await checkAvatarType(storage, attempt, source, signal);
       return { fields: validated, avatar: { attempt, source, mediaType, crop } };
     }
+    if (profile.avatarRequired) invalidField('avatar', 'required');
     if (cropFields.some(field => values.has(field))) throw new MultipartAvatarError('invalid_request');
     return { fields: validated };
   } catch (error) {

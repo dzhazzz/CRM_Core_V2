@@ -5,6 +5,16 @@ import { AuthFailure } from './auth-http.js';
 export type SessionActor = Readonly<{ userId: string; digest: Buffer }>;
 export type LockedSessionUser = { status: string; role: unknown; auth_version: string };
 
+export async function lockUsersInOrder(client: QueryExecutor, actorId: string, targetId: string) {
+  const users = new Map<string, LockedSessionUser>();
+  for (const id of actorId === targetId ? [actorId] : [actorId, targetId].sort()) {
+    const { rows: [user] } = await client.query<LockedSessionUser & { id: string }>(`
+      SELECT id, status, role, auth_version FROM crm.users WHERE id = $1::uuid FOR UPDATE`, [id]);
+    if (user) users.set(id, user);
+  }
+  return users;
+}
+
 export async function lockCurrentSession(client: QueryExecutor, actor: SessionActor): Promise<unknown> {
   try {
     const { rows: [user] } = await client.query<LockedSessionUser>(`

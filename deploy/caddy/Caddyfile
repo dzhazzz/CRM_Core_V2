@@ -23,5 +23,11 @@
 	}
 	header @userPasswordResetPostH1 Connection close
 
+	@userAvatarPutH1 {
+		method PUT
+		expression `{http.request.proto} == "HTTP/1.1" && {http.request.uri}.matches("^/api/v1/users/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/avatar$")`
+	}
+	header @userAvatarPutH1 Connection close
+
 	reverse_proxy app:3000
 }

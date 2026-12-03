@@ -129,7 +129,7 @@ test('USERS-03 migration and profile HTTP against PostgreSQL 17.12', {
     'SELECT * FROM crm_meta.schema_migrations', 'SELECT updated_at FROM crm.users',
   ]) await assert.rejects(appRole.query(statement), { code: '42501' });
   assert.equal(plan('apply', config.database, migratorPassword).status, 0);
-  assert.equal(await version(), 6);
+  assert.equal(await version(), 7);
 
   const storage = t.mock.method(FileStorageClient, 'fromSecretFile',
     async () => new FileStorageClient(Buffer.alloc(32, 7).toString('base64url')));

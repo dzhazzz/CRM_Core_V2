@@ -1,6 +1,6 @@
 # Развёртывание CRM через Docker Compose
 
-Этот Compose-комплект включает CRM Application (Backend и Frontend), PostgreSQL, Redis и File Storage, а в режиме A также Caddy. Для комплекта с USERS-04 используйте совместимые образы и миграции по `000006`. Backend требует точную версию 6. Старый Backend со схемой 2 и JSON-контрактом веб-мастера требует свой комплект.
+Этот Compose-комплект включает CRM Application (Backend и Frontend), PostgreSQL, Redis и File Storage, а в режиме A также Caddy. Для комплекта с USERS-05 используйте совместимые образы и миграции по `000007`. Backend требует точную версию 7. Старый Backend со схемой 2 и JSON-контрактом веб-мастера требует свой комплект.
 
 Публикация исходников по DEC-096 не выпускает production-релиз, образы Docker и архив миграций. До эксплуатационной приёмки на самостоятельном Linux/AMD64 используйте только фиктивный сервисный секрет. Проверка File Storage, монтирования `volume.subpath`, POSIX-прав, ротации и полного стека остаётся обязательной. См. [результаты практических проверок](../docs/POSTGRESQL-MIGRATIONS.md#практические-проверки-и-эксплуатационная-приёмка).
 
@@ -241,7 +241,7 @@ docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml
    docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml exec --user postgres postgres psql -h postgres -p 5432 -U postgres -d crm_core -W -c 'SELECT 1;'
    docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml exec redis redis-cli --user имя_оператора --askpass PING
    ```
-3. Подготовьте роль `crm_app` по [инструкции по секретам](secrets/README.md#ручная-подготовка-учётных-записей). Для новой базы комплекта с USERS-04 выполните `bootstrap`, настройте роль `crm_migrator` и вручную примените миграции до `000006`. Миграция `000003` допускает только чистую ненастроенную базу `000002`. Для базы на версии 5 вручную применяется `000006`. Перед запуском повторите `check` и подтвердите версию 6. [Процедура миграций](../docs/POSTGRESQL-MIGRATIONS.md)
+3. Подготовьте роль `crm_app` по [инструкции по секретам](secrets/README.md#ручная-подготовка-учётных-записей). Для новой базы комплекта с USERS-05 выполните `bootstrap`, настройте роль `crm_migrator` и вручную примените миграции до `000007`. Миграция `000003` допускает только чистую ненастроенную базу `000002`. Для базы на версии 6 вручную применяется `000007`. Перед запуском повторите `check` и подтвердите версию 7. [Процедура миграций](../docs/POSTGRESQL-MIGRATIONS.md)
 4. Подготовьте том секрета по [порядку для File Storage](#подготовка-и-ручная-ротация-сервисного-секрета), запустите File Storage и дождитесь HTTP `204` при ручной проверке. Затем запустите приложение, а после него Caddy в режиме A:
 
    ```sh

@@ -19,7 +19,7 @@ import { usersCreateRawRoute } from '../../dist/backend/users/users-create-http.
 import { usersRawRoute } from '../../dist/backend/users/users-http.js';
 import { usersProfileRawRoute } from '../../dist/backend/users/users-profile-http.js';
 
-// Use an unconfigured, disposable PostgreSQL 17.12 database at version 6.
+// Use an unconfigured, disposable PostgreSQL 17.12 database at version 7.
 // Set standard CRM_* configuration, CRM_TEST_USERS_04=1 and CRM_TEST_USERS_ADMIN_PASSWORD_FILE.
 const enabled = process.env.CRM_TEST_USERS_04 === '1';
 const password = 'Synthetic old credential for USERS-04';
@@ -72,7 +72,7 @@ function interceptQueries(t, database, intercept) {
   };
 }
 
-test('USERS-04 account HTTP, sessions and PostgreSQL on schema 6', { skip: !enabled, timeout: 150_000 }, async t => {
+test('USERS-04 account HTTP, sessions and PostgreSQL on schema 7', { skip: !enabled, timeout: 150_000 }, async t => {
   const config = loadConfiguration();
   assert.equal(config.database.host, '127.0.0.1');
   assert.match(config.database.database, /^crm_users_04_[a-z0-9_]{1,32}$/);
@@ -84,7 +84,7 @@ test('USERS-04 account HTTP, sessions and PostgreSQL on schema 6', { skip: !enab
   t.after(() => admin.end());
   assert.deepEqual((await admin.query("SELECT current_setting('server_version_num') AS version, pg_is_in_recovery() AS standby")).rows,
     [{ version: '170012', standby: false }]);
-  assert.deepEqual((await admin.query('SELECT version FROM crm.schema_version')).rows, [{ version: 6 }]);
+  assert.deepEqual((await admin.query('SELECT version FROM crm.schema_version')).rows, [{ version: 7 }]);
   assert.deepEqual((await admin.query('SELECT completed_at FROM crm.installation_state WHERE id = 1')).rows,
     [{ completed_at: null }]);
   assert.equal((await admin.query('SELECT count(*)::int AS users FROM crm.users')).rows[0].users, 0);
@@ -106,7 +106,7 @@ test('USERS-04 account HTTP, sessions and PostgreSQL on schema 6', { skip: !enab
     }
     for (const sql of ['UPDATE crm.users SET role = DEFAULT WHERE false',
       'UPDATE crm.users SET updated_at = DEFAULT WHERE false', 'DELETE FROM crm.users WHERE false',
-      'DELETE FROM crm.files WHERE false', 'SELECT * FROM crm_meta.schema_migrations']) {
+      'UPDATE crm.files SET sha256 = DEFAULT WHERE false', 'SELECT * FROM crm_meta.schema_migrations']) {
       await assert.rejects(appRole.query(sql), { code: '42501' });
     }
   } finally {

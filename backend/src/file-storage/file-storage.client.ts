@@ -258,6 +258,31 @@ export class FileStorageClient {
     });
   }
 
+  async downloadAvatar(id: string, sizeBytes: number, destination: Writable, signal?: AbortSignal): Promise<void> {
+    assertUuid(id);
+    if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > avatarOutputLimit) {
+      throw new FileStorageError('invalid_storage_request');
+    }
+    await this.exchange({
+      method: 'GET', path: '/objects/' + id, status: 200, duration: transferTime.avatar, signal,
+    }, async (message, transferSignal, progress) => {
+      exactLength(message, sizeBytes);
+      progress();
+      let received = 0;
+      const measure = new Transform({
+        highWaterMark: bufferSize,
+        transform(chunk: Buffer, _encoding, callback) {
+          received += chunk.length;
+          if (received > sizeBytes) return callback(new FileStorageError('file_integrity_mismatch'));
+          progress();
+          callback(null, chunk);
+        },
+      });
+      await pipeline(message, measure, destination, { signal: transferSignal });
+      if (!message.complete || received !== sizeBytes) throw new FileStorageError('file_integrity_mismatch');
+    });
+  }
+
   async remove(id: string, sha256: string, signal?: AbortSignal): Promise<void> {
     assertUuid(id);
     if (!digest.test(sha256)) throw new FileStorageError('invalid_storage_request');

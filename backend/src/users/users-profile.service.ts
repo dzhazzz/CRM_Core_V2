@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AuthFailure } from '../auth/auth-http.js';
-import { lockSessionForUser } from '../auth/session-write-check.js';
-import type { LockedSessionUser, SessionActor } from '../auth/session-write-check.js';
+import { lockSessionForUser, lockUsersInOrder } from '../auth/session-write-check.js';
+import type { SessionActor } from '../auth/session-write-check.js';
 import { canonicalEmail } from '../database/canonical-email.js';
 import { DatabaseFailure, DatabaseService } from '../database/database.service.js';
 import type { QueryExecutor } from '../database/database.service.js';
@@ -120,12 +120,7 @@ export class UsersProfileService {
         await client.query("SET LOCAL transaction_timeout = '3s'");
         await client.query("SET LOCAL lock_timeout = '1s'");
 
-        const users = new Map<string, LockedSessionUser>();
-        for (const userId of own ? [id] : [actor.userId, id].sort()) {
-          const { rows: [user] } = await client.query<LockedSessionUser & { id: string }>(`
-            SELECT id, status, role, auth_version FROM crm.users WHERE id = $1::uuid FOR UPDATE`, [userId]);
-          if (user) users.set(userId, user);
-        }
+        const users = await lockUsersInOrder(client, actor.userId, id);
         const user = users.get(actor.userId);
         if (user?.status === 'active' && user.role !== 'client_admin' && user.role !== 'user') {
           throw new UsersFailure('permission_unavailable');
