@@ -30,6 +30,12 @@ const statuses = {
   user_update_failed: 500,
   user_update_timeout: 503,
   user_update_outcome_unknown: 503,
+  user_status_timeout: 503,
+  user_status_outcome_unknown: 503,
+  user_status_failed: 500,
+  user_password_reset_timeout: 503,
+  user_password_reset_outcome_unknown: 503,
+  user_password_reset_failed: 500,
 } as const;
 
 export class UsersFailure extends HttpException {

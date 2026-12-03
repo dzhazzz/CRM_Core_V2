@@ -37,6 +37,7 @@ export async function lockSessionForUser(
 }
 
 function sessionLockError(error: unknown): unknown {
-  return error instanceof DatabaseFailure && error.reason !== 'lock_timeout' && error.reason !== 'deadlock'
+  return error instanceof DatabaseFailure && error.reason !== 'lock_timeout' && error.reason !== 'deadlock' &&
+    error.reason !== 'transaction_timeout'
     ? new AuthFailure('auth_unavailable') : error;
 }

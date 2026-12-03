@@ -214,7 +214,7 @@ test('USERS-01-C migration, grants and Backend against an isolated PostgreSQL 17
   ]) await assert.rejects(client.query(statement), { code: '42501' });
 
   assert.equal(runPlan(options, migratorPassword, 'apply').status, 0);
-  assert.deepEqual((await admin.query('SELECT version FROM crm.schema_version')).rows, [{ version: 5 }]);
+  assert.deepEqual((await admin.query('SELECT version FROM crm.schema_version')).rows, [{ version: 6 }]);
   const app = await createApp(syntheticToken);
   t.after(() => app.close());
   await app.get(DatabaseService).verifyStartup();

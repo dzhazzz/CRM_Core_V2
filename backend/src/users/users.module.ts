@@ -3,6 +3,8 @@ import { ConfigModule } from '../config/config.module.js';
 import { DatabaseModule } from '../database/database.module.js';
 import { FileStorageModule } from '../file-storage/file-storage.module.js';
 import { PermissionsModule } from '../permissions/permissions.module.js';
+import { UsersAccountController } from './users-account.controller.js';
+import { UsersAccountService } from './users-account.service.js';
 import { UsersController } from './users.controller.js';
 import { UsersListService } from './users-list.service.js';
 import { UsersCreateService } from './users-create.service.js';
@@ -11,7 +13,7 @@ import { UsersProfileService } from './users-profile.service.js';
 
 @Module({
   imports: [ConfigModule, DatabaseModule, FileStorageModule, PermissionsModule],
-  controllers: [UsersController, UsersProfileController],
-  providers: [UsersListService, UsersCreateService, UsersProfileService],
+  controllers: [UsersController, UsersProfileController, UsersAccountController],
+  providers: [UsersListService, UsersCreateService, UsersProfileService, UsersAccountService],
 })
 export class UsersModule {}

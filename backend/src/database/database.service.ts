@@ -18,16 +18,17 @@ export interface TransactionOptions {
   interruptOnAbort?: true;
   checkDeadline?: () => void;
   reportDeadlock?: true;
+  handleTransactionTimeout?: true;
   // Callers recording an XID can demand independent confirmation of any failed COMMIT.
   verifyCommitOnError?: true;
 }
 
-type Failure = 'unavailable' | 'query_failed' | 'lock_timeout' | 'deadlock' | 'commit_unknown' | 'startup_timeout' |
+type Failure = 'unavailable' | 'query_failed' | 'lock_timeout' | 'deadlock' | 'transaction_timeout' | 'commit_unknown' | 'startup_timeout' |
   'startup_authentication' | 'startup_database_missing' | 'startup_rejected' |
   'startup_schema_unavailable' | 'startup_schema_incompatible' |
   'startup_installation_invalid' | 'startup_schema_check_failed' | 'shutdown_timeout';
 
-const REQUIRED_SCHEMA_VERSION = 5;
+const REQUIRED_SCHEMA_VERSION = 6;
 
 function isUuid(value: unknown): boolean {
   return typeof value === 'string' && value.length === 36 &&
@@ -240,11 +241,13 @@ export class DatabaseService implements QueryExecutor {
           try {
             return await execute<Row>(sql, values);
           } catch (error) {
-            destroy ||= isTemporary(error);
             const code = errorCode(error);
+            const transactionTimedOut = options.handleTransactionTimeout && code === '25P04';
+            destroy ||= transactionTimedOut || isTemporary(error);
             const reason = code === '55P03' ? 'lock_timeout' :
               code === '40P01' && options.reportDeadlock ? 'deadlock' : 'query_failed';
-            queryFailure = new DatabaseFailure(destroy ? 'unavailable' : reason, uniqueViolation(error));
+            queryFailure = new DatabaseFailure(transactionTimedOut ? 'transaction_timeout' :
+              destroy ? 'unavailable' : reason, uniqueViolation(error));
             throw queryFailure;
           }
         },
@@ -263,8 +266,9 @@ export class DatabaseService implements QueryExecutor {
       active = false;
       destroy ||= interruptSignal?.aborted === true;
       if (!beginning) throw error;
-      const lost = isTemporary(error);
       const code = errorCode(error);
+      const transactionTimedOut = options.handleTransactionTimeout && code === '25P04';
+      const lost = transactionTimedOut || isTemporary(error);
       const deadlock = options.reportDeadlock && code === '40P01';
       const uncertainCommit = committing && (options.verifyCommitOnError ||
         (!(error instanceof DatabaseFailure) && (lost || code === '40003' || !/^[0-9A-Z]{5}$/.test(code))));
@@ -277,6 +281,7 @@ export class DatabaseService implements QueryExecutor {
         }
       }
       if (uncertainCommit) throw new DatabaseFailure('commit_unknown');
+      if (transactionTimedOut) throw new DatabaseFailure('transaction_timeout');
       if (lost) throw new DatabaseFailure('unavailable');
       if (deadlock) throw new DatabaseFailure('deadlock');
       if (!began || committing) throw new DatabaseFailure('query_failed');

@@ -11,7 +11,7 @@ import { invalidUserField } from './users-create.dto.js';
 import { UsersFailure } from './users-http.js';
 import { checkProfileFields, validateProfilePatch } from './users-profile.dto.js';
 import type { ProfileChanges, ProfileField } from './users-profile.dto.js';
-import type { ProfileOperation } from './users-profile-http.js';
+import type { UsersJsonOperation } from './users-json-http.js';
 
 export type UserProfile = {
   id: string;
@@ -97,7 +97,7 @@ export class UsersProfileService {
     }
   }
 
-  async update(id: string, actor: SessionActor, body: Record<string, unknown>, operation: ProfileOperation): Promise<UserProfile> {
+  async update(id: string, actor: SessionActor, body: Record<string, unknown>, operation: UsersJsonOperation): Promise<UserProfile> {
     const own = actor.userId === id;
     const permission = profileUpdatePermission(own);
     try {

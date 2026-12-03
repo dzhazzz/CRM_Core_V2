@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { argon2 } from 'node:crypto';
+import crypto, { argon2 } from 'node:crypto';
 import { EventEmitter } from 'node:events';
+import { syncBuiltinESMExports } from 'node:module';
 import { Readable } from 'node:stream';
 import test from 'node:test';
 import { promisify } from 'node:util';
@@ -143,6 +144,84 @@ test('Argon2id matches RFC 9106 section 5.3 and stores PHC with independent salt
     memory: 65536, passes: 3, parallelism: 1, tagLength: 32,
   });
   assert.equal(tag, expected.toString('base64').replace(/=+$/, ''));
+});
+
+test('setup reports shared KDF saturation only after compensating a staged avatar', async t => {
+  const nativeArgon2 = crypto.argon2;
+  const queued = [];
+  crypto.argon2 = (...arguments_) => { queued.push(arguments_); };
+  syncBuiltinESMExports();
+  const occupied = [hashSetupPassword(input.password), hashSetupPassword(input.password)];
+  try {
+    assert.equal(queued.length, 2);
+    for (const canceled of [true, false]) {
+      await t.test(canceled ? 'confirmed cancellation' : 'unconfirmed cancellation', async () => {
+        const upload = { id: '00000000-0000-4000-8000-000000000002', epoch: '00000000-0000-4000-8000-000000000003' };
+        const image = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+        const calls = [];
+        let transactions = 0;
+        const database = {
+          query: async () => ({ rows: [{ email: 'test@example.test', length: 17 }] }),
+          transaction: async operation => {
+            transactions++;
+            return operation({ query: async sql => {
+              if (sql.startsWith('SET')) return {};
+              assert.match(sql, /^SELECT .* FROM crm.installation_state WHERE id = 1 FOR UPDATE$/);
+              return { rows: [{ id: 1, first_admin_user_id: null, company_id: null, completed_at: null }] };
+            } });
+          },
+        };
+        const storage = {
+          reserve: async () => { calls.push('reserve'); return upload; },
+          upload: async (attempt, _kind, stream) => {
+            assert.deepEqual(attempt, upload);
+            for await (const chunk of stream) assert.deepEqual(chunk, image);
+            calls.push('upload');
+            return { sizeBytes: image.length, sha256: 'b'.repeat(64) };
+          },
+          readRange: async (_attempt, _fingerprint, offset, length) => image.subarray(offset, offset + length),
+          cancel: async attempt => {
+            assert.deepEqual(attempt, upload);
+            calls.push('cancel');
+            if (!canceled) throw new Error('Synthetic loss of cancellation confirmation');
+            return 'canceled';
+          },
+          prepareAvatar: async () => assert.fail('Busy KDF must not prepare an avatar'),
+          publish: async () => assert.fail('Busy KDF must not publish an avatar'),
+          remove: async () => assert.fail('An unpublished avatar must not be deleted as a final object'),
+        };
+        class BusySetupModule {}
+        Module({
+          controllers: [InitialSetupController],
+          providers: [{ provide: InitialSetupService, useValue: new InitialSetupService(database, storage) }],
+        })(BusySetupModule);
+        const app = await NestFactory.create(BusySetupModule, { bodyParser: false, logger: false });
+        registerHttpBodyParsers(app);
+        try {
+          await app.listen(0, '127.0.0.1');
+          const response = await fetch((await app.getUrl()) + SETUP_PATH + '/complete', {
+            method: 'POST', headers: { 'content-type': multipart, 'x-crm-setup': '1' },
+            body: setupBody(), duplex: 'half', signal: AbortSignal.timeout(5000),
+          });
+          assert.equal(response.status, canceled ? 429 : 503);
+          assert.equal(response.headers.get('retry-after'), canceled ? '1' : null);
+          assert.deepEqual(await response.json(), {
+            error: { code: canceled ? 'auth_busy' : 'setup_outcome_unknown' },
+          });
+          assert.deepEqual(calls, ['reserve', 'upload', 'cancel']);
+          assert.equal(transactions, 1, 'Only the initial read and lock may run');
+          assert.equal(queued.length, 2, 'The busy attempt must not queue a KDF invocation');
+        } finally {
+          await app.close();
+        }
+      });
+    }
+  } finally {
+    crypto.argon2 = nativeArgon2;
+    syncBuiltinESMExports();
+    for (const arguments_ of queued) nativeArgon2(...arguments_);
+    await Promise.all(occupied);
+  }
 });
 
 test('DatabaseService rolls back 55P03 and destroys a connection returning 40003 on COMMIT', async () => {

@@ -13,7 +13,7 @@ const statuses = {
   invalid_request: 400, invalid_json: 400, duplicate_field: 400,
   setup_request_rejected: 403, request_timeout: 408, setup_completed: 409,
   payload_too_large: 413, unsupported_media_type: 415, validation_failed: 422,
-  setup_busy: 429, setup_state_invalid: 500, setup_failed: 500,
+  setup_busy: 429, auth_busy: 429, setup_state_invalid: 500, setup_failed: 500,
   database_unavailable: 503, setup_lock_timeout: 503, setup_outcome_unknown: 503,
 } as const;
 

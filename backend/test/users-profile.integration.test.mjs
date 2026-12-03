@@ -2,7 +2,9 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -28,9 +30,27 @@ const profilePath = id => 'users/' + id;
 const allowed = new Set(['login', 'last_name', 'first_name', 'middle_name', 'email',
   'position', 'phone', 'telegram', 'whatsapp', 'max']);
 
-function plan(mode, database, migratorPassword) {
+async function historicalProfileBundle(t) {
+  const bundle = await mkdtemp(join(tmpdir(), 'crm-users-03-schema-5-'));
+  t.after(() => rm(bundle, { recursive: true, force: true }));
+  const manifest = (await readFile(join(migrations, 'manifest.tsv'), 'utf8')).split('\n');
+  const rows = manifest.slice(2, 8);
+  assert.equal(rows.at(-1).split('\t')[0], '000005');
+  await mkdir(join(bundle, 'sql'));
+  for (const row of rows) {
+    const [, name] = row.split('\t');
+    await copyFile(join(migrations, 'sql', name), join(bundle, 'sql', name));
+  }
+  for (const name of ['render-plan.sh', 'validate-roles.sql']) {
+    await copyFile(join(migrations, name), join(bundle, name));
+  }
+  await writeFile(join(bundle, 'manifest.tsv'), ['format\t1', 'last_id\t000005', ...rows, ''].join('\n'));
+  return bundle;
+}
+
+function plan(mode, database, migratorPassword, bundle = migrations) {
   const generated = spawnSync(process.env.CRM_TEST_USERS_BASH || 'bash', ['render-plan.sh', mode], {
-    cwd: migrations, encoding: 'utf8', windowsHide: true, timeout: 30_000,
+    cwd: bundle, encoding: 'utf8', windowsHide: true, timeout: 30_000,
   });
   assert.equal(generated.status, 0, 'Migration plan generation failed');
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^PG/i.test(name)));
@@ -76,11 +96,12 @@ test('USERS-03 migration and profile HTTP against PostgreSQL 17.12', {
   assert.equal(await version(), 4);
   assert.equal((await admin.query('SELECT count(*)::int AS count FROM crm.users')).rows[0].count, 0);
 
+  const historical = await historicalProfileBundle(t);
   const before = await grants(admin);
   await admin.query('GRANT SELECT (updated_at) ON crm.users TO crm_app');
   try {
     const drift = await grants(admin);
-    const failed = plan('apply', config.database, migratorPassword);
+    const failed = plan('apply', config.database, migratorPassword, historical);
     assert.ok(typeof failed.status === 'number' && failed.status !== 0);
     assert.match(failed.stderr, /P0001/);
     assert.equal(await version(), 4);
@@ -88,8 +109,8 @@ test('USERS-03 migration and profile HTTP against PostgreSQL 17.12', {
   } finally {
     await admin.query('REVOKE SELECT (updated_at) ON crm.users FROM crm_app');
   }
-  assert.equal(plan('check', config.database, migratorPassword).status, 0);
-  assert.equal(plan('apply', config.database, migratorPassword).status, 0);
+  assert.equal(plan('check', config.database, migratorPassword, historical).status, 0);
+  assert.equal(plan('apply', config.database, migratorPassword, historical).status, 0);
   assert.equal(await version(), 5);
   const after = await grants(admin);
   assert.deepEqual(after, before.map(row => row.relation === 'crm.users' && row.op === 'UPDATE' &&
@@ -97,7 +118,7 @@ test('USERS-03 migration and profile HTTP against PostgreSQL 17.12', {
   const history = async () => (await admin.query('SELECT * FROM crm_meta.schema_migrations ORDER BY version')).rows;
   const applied = await history();
   assert.equal(applied.at(-1).version, 5);
-  assert.equal(plan('apply', config.database, migratorPassword).status, 0);
+  assert.equal(plan('apply', config.database, migratorPassword, historical).status, 0);
   assert.deepEqual(await history(), applied);
   const appRole = new pg.Client(config.database);
   await appRole.connect();
@@ -107,6 +128,8 @@ test('USERS-03 migration and profile HTTP against PostgreSQL 17.12', {
     'UPDATE crm.files SET sha256 = DEFAULT WHERE false', 'DELETE FROM crm.files WHERE false',
     'SELECT * FROM crm_meta.schema_migrations', 'SELECT updated_at FROM crm.users',
   ]) await assert.rejects(appRole.query(statement), { code: '42501' });
+  assert.equal(plan('apply', config.database, migratorPassword).status, 0);
+  assert.equal(await version(), 6);
 
   const storage = t.mock.method(FileStorageClient, 'fromSecretFile',
     async () => new FileStorageClient(Buffer.alloc(32, 7).toString('base64url')));

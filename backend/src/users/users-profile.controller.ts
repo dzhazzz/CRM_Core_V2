@@ -6,7 +6,8 @@ import { PUBLIC_ORIGIN } from '../config/config.module.js';
 import { PermissionEngine } from '../permissions/permission-engine.js';
 import { requireUsersRequest } from '../permissions/users-permission.js';
 import { USERS_PATH } from './users-http.js';
-import { profileOperation, profileTarget, readProfilePatch } from './users-profile-http.js';
+import { profileTarget } from './users-profile-http.js';
+import { readUsersJson, usersJsonOperation } from './users-json-http.js';
 import { profileUpdatePermission, UsersProfileService } from './users-profile.service.js';
 import type { UserProfile } from './users-profile.service.js';
 
@@ -27,7 +28,7 @@ export class UsersProfileController {
 
   @Patch(':userId')
   async update(@Req() request: AuthenticatedRequest): Promise<UserProfile> {
-    const operation = profileOperation(request);
+    const operation = usersJsonOperation(request);
     const id = profileTarget(request);
     const userId = request[activeSession]?.user.id;
     requireUsersRequest(request, this.permissions, profileUpdatePermission(userId === id));
@@ -41,7 +42,7 @@ export class UsersProfileController {
       secret.fill(0);
     }
     try {
-      const body = await readProfilePatch(request, operation);
+      const body = await readUsersJson(request, operation);
       const profile = await this.profiles.update(id, { userId, digest }, body, operation);
       operation.check();
       return profile;

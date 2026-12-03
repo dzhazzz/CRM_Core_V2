@@ -4,6 +4,7 @@ import { performance } from 'node:perf_hooks';
 import { PublicRoute } from '../auth/auth.guard.js';
 import { DatabaseFailure } from '../database/database.service.js';
 import { FileStorageError } from '../file-storage/file-storage.client.js';
+import { PasswordWorkBusy } from '../security/password-hash.js';
 import { checkSetupPost, SETUP_COMPLETE_ACTION, SETUP_PATH, SetupFailure } from './initial-setup-http.js';
 import { MultipartSetupError } from './initial-setup-multipart.js';
 import { InitialSetupService } from './initial-setup.service.js';
@@ -60,7 +61,7 @@ export class InitialSetupController {
         deadline,
       ]));
     } catch (error) {
-      if (error instanceof SetupFailure && error.code === 'setup_busy' && !response.destroyed) {
+      if (error instanceof SetupFailure && (error.code === 'setup_busy' || error.code === 'auth_busy') && !response.destroyed) {
         response.setHeader('Retry-After', '1');
       }
       if (!request.readableEnded && !response.destroyed) response.setHeader('Connection', 'close');
@@ -87,6 +88,7 @@ export class InitialSetupController {
         if (error.getStatus() >= 500) this.logger.warn(error.code);
         throw error;
       }
+      if (error instanceof PasswordWorkBusy) throw new SetupFailure('auth_busy');
       if (error instanceof MultipartSetupError) {
         const fields = error.field && error.fieldCode ? [{ field: error.field, code: error.fieldCode }] : undefined;
         throw new SetupFailure(error.code, fields);

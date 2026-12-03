@@ -11,5 +11,17 @@
 	}
 	header @profilePatchH1 Connection close
 
+	@userStatusPatchH1 {
+		method PATCH
+		expression `{http.request.proto} == "HTTP/1.1" && {http.request.uri}.matches("^/api/v1/users/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/status$")`
+	}
+	header @userStatusPatchH1 Connection close
+
+	@userPasswordResetPostH1 {
+		method POST
+		expression `{http.request.proto} == "HTTP/1.1" && {http.request.uri}.matches("^/api/v1/users/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/password-reset$")`
+	}
+	header @userPasswordResetPostH1 Connection close
+
 	reverse_proxy app:3000
 }
