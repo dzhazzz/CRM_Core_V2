@@ -53,13 +53,19 @@ export function AuthUnavailable({ onRetry }: { onRetry: () => void }) {
   </Panel>;
 }
 
-export function AuthorizedArea({ name, feedback, onLogout }: { name: string; feedback?: string; onLogout: () => void }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus(); }, []);
+export function AuthCoordinationBlocked({ issue, onRetry }: { issue: 'pending' | 'unavailable'; onRetry: () => void }) {
+  if (issue === 'pending') return <Panel>
+    <Heading icon="lock" title="Состояние сессии не подтверждено">
+      Полностью завершите работу браузера, включая его фоновые процессы. Затем запустите браузер и очистите
+      данные сайта CRM до нового входа. Локальные настройки представлений таблиц будут удалены.
+    </Heading>
+  </Panel>;
+
   return <Panel>
-    <h1 id="auth-heading" ref={heading} tabIndex={-1}>{name}</h1>
-    {feedback && <Notice icon={<Icon name="error" />}>{feedback}</Notice>}
-    <div className="auth-single-action"><Button onClick={onLogout}>Выйти</Button></div>
+    <Heading icon="clock" title="Координация сессии недоступна">
+      Проверьте, что CRM открыта по HTTPS в поддерживаемом браузере и что хранение данных сайта разрешено.
+    </Heading>
+    <div className="auth-single-action"><Button onClick={onRetry}>Повторить проверку</Button></div>
   </Panel>;
 }
 

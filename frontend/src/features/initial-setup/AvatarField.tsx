@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../ui/Button';
-import { AvatarArtwork, AvatarCropDialog, usePreviewUrl } from './AvatarCropDialog';
+import { usePreviewUrl } from '../../ui/usePreviewUrl';
+import { AvatarArtwork, AvatarCropDialog } from './AvatarCropDialog';
 import { AvatarError, prepareAvatar } from './avatar-image';
 import type { AvatarImage, CroppedAvatar } from './avatar-image';
 

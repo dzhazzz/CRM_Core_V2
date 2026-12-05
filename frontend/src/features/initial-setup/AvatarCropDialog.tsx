@@ -1,35 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent, SVGProps } from 'react';
 import { Button } from '../../ui/Button';
+import { usePreviewUrl } from '../../ui/usePreviewUrl';
 import { centerCrop, orientationTransform, quantizeCrop } from './avatar-image';
 import type { AvatarImage, Crop } from './avatar-image';
-
-export function usePreviewUrl(preview?: Blob): string | undefined {
-  const [resource, setResource] = useState<{ blob: Blob; url: string }>();
-  useEffect(() => {
-    if (!preview) {
-      setResource(undefined);
-      return;
-    }
-    const url = URL.createObjectURL(preview);
-    setResource({ blob: preview, url });
-    return () => URL.revokeObjectURL(url);
-  }, [preview]);
-  return resource?.blob === preview ? resource?.url : undefined;
-}
 
 export function AvatarArtwork({ image, url }: { image: AvatarImage; url: string }) {
   return <image href={url} width={image.rawWidth} height={image.rawHeight} preserveAspectRatio="none"
     transform={orientationTransform(image.orientation, image.rawWidth, image.rawHeight)} />;
 }
 
-type Props = { image: AvatarImage; onApply: (crop: Crop) => void; onCancel: () => void };
+type Props = {
+  image: AvatarImage; onApply: (crop: Crop) => void; onCancel: () => void;
+  busy?: boolean; error?: string;
+};
 
-export function AvatarCropDialog({ image, onApply, onCancel }: Props) {
+export function AvatarCropDialog({ image, onApply, onCancel, busy = false, error }: Props) {
   const [crop, setCrop] = useState(() => centerCrop(image));
   const [zoom, setZoom] = useState(100);
   const dialog = useRef<HTMLDialogElement>(null);
-  const drag = useRef<{ pointerId: number; x: number; y: number; crop: Crop; pixelsPerCssPixel: number } | null>(null);
+  const drag = useRef<{ element: SVGSVGElement; pointerId: number; x: number; y: number; crop: Crop; pixelsPerCssPixel: number } | null>(null);
   const url = usePreviewUrl(image.preview);
   const originalSide = Math.min(image.width, image.height);
   const maxZoom = Math.min(800, originalSide * 100);
@@ -44,6 +34,7 @@ export function AvatarCropDialog({ image, onApply, onCancel }: Props) {
   }, []);
 
   function changeZoom(value: number) {
+    if (busy) return;
     const nextSide = originalSide * 100 / value;
     setZoom(value);
     setCrop(current => quantizeCrop(image, current.x + (current.size - Math.round(nextSide)) / 2,
@@ -51,16 +42,16 @@ export function AvatarCropDialog({ image, onApply, onCancel }: Props) {
   }
 
   function startDrag(event: PointerEvent<SVGSVGElement>) {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (busy || !event.isPrimary || event.button !== 0) return;
     const element = event.currentTarget;
     element.setPointerCapture(event.pointerId);
-    drag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, crop,
+    drag.current = { element, pointerId: event.pointerId, x: event.clientX, y: event.clientY, crop,
       pixelsPerCssPixel: viewportSide / element.getBoundingClientRect().width };
   }
 
   function moveDrag(event: PointerEvent<SVGSVGElement>) {
     const start = drag.current;
-    if (!start || start.pointerId !== event.pointerId) return;
+    if (busy || !start || start.pointerId !== event.pointerId) return;
     setCrop(quantizeCrop(image, start.crop.x - (event.clientX - start.x) * start.pixelsPerCssPixel,
       start.crop.y - (event.clientY - start.y) * start.pixelsPerCssPixel, start.crop.size));
   }
@@ -76,11 +67,20 @@ export function AvatarCropDialog({ image, onApply, onCancel }: Props) {
       const direction = directions[event.key];
       if (!direction) return;
       event.preventDefault();
+      if (busy) return;
       const increment = event.shiftKey ? Math.max(1, Math.round(size / 20)) : 1;
       setCrop(current => quantizeCrop(image, current.x + increment * direction[0],
         current.y + increment * direction[1], current.size));
     },
   };
+
+  function apply() {
+    if (busy || !url) return;
+    const active = drag.current;
+    drag.current = null;
+    if (active?.element.hasPointerCapture(active.pointerId)) active.element.releasePointerCapture(active.pointerId);
+    onApply(crop);
+  }
 
   return <dialog ref={dialog} className="setup-crop-dialog" aria-labelledby="setup-crop-title"
     onCancel={event => { event.preventDefault(); onCancel(); }}>
@@ -93,7 +93,7 @@ export function AvatarCropDialog({ image, onApply, onCancel }: Props) {
       </Button>
     </div>
     <div className="setup-crop-body">
-      <svg {...scene} className="setup-crop-scene" tabIndex={0} role="group"
+      <svg {...scene} className="setup-crop-scene" tabIndex={busy ? -1 : 0} role="group" aria-disabled={busy || undefined}
         aria-label="Положение изображения. Используйте клавиши со стрелками, чтобы его переместить.">
         {url && <AvatarArtwork image={image} url={url} />}
         <path fill="black" opacity=".58" fillRule="evenodd"
@@ -105,16 +105,17 @@ export function AvatarCropDialog({ image, onApply, onCancel }: Props) {
       <div className="setup-crop-scale">
         <span aria-hidden="true">−</span>
         <input type="range" aria-label="Масштаб изображения" aria-valuetext={`${zoom}%`}
-          min={100} max={maxZoom} step={1} value={zoom} disabled={maxZoom === 100}
+          min={100} max={maxZoom} step={1} value={zoom} disabled={busy || maxZoom === 100}
           onChange={event => changeZoom(event.currentTarget.valueAsNumber)} />
         <span aria-hidden="true">+</span>
         <output aria-hidden="true">{zoom}%</output>
       </div>
-      <p>Переместите изображение и настройте масштаб</p>
+      {busy ? <p role="status">Применяем кадрирование…</p> :
+        error ? <p className="field-error" role="alert">{error}</p> : <p>Переместите изображение и настройте масштаб</p>}
     </div>
     <div className="actions setup-crop-actions">
       <Button onClick={onCancel}>Отмена</Button>
-      <Button variant="primary" onClick={() => onApply(crop)} disabled={!url}>Применить</Button>
+      <Button variant="primary" onClick={apply} disabled={busy || !url}>Применить</Button>
     </div>
   </dialog>;
 }

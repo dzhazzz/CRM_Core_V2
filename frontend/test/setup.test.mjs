@@ -142,6 +142,10 @@ test('optional phone uses the selected calling code and checks E.164 syntax only
   assert.equal(phoneNumber('1'.repeat(14), 'RU'), '+7' + '1'.repeat(14));
   assert.equal(phoneNumber('1'.repeat(15), 'RU'), null);
   assert.equal(phoneNumber('1a2', 'RU'), null);
+  assert.equal(phoneNumber('+1 (202) 555-0144', ''), '+12025550144');
+  assert.equal(phoneNumber('+800 12345678', ''), '+80012345678');
+  assert.equal(phoneNumber('2025550144', ''), null);
+  assert.equal(phoneNumber('+0123', ''), null);
   assert.equal(toInput({ ...values, phone: '', phoneRegion: 'GB' }).phone, undefined);
   assert.equal(toInput({ ...values, phone: '20 1234 5678', phoneRegion: 'GB' }).phone, '+442012345678');
 });
@@ -181,10 +185,17 @@ test('Auth reads schema 000003 on login and session, and rejects legacy or incom
   const user = { id: '10000000-0000-4000-8000-000000000001', login: values.login,
     lastName: 'Ильина', firstName: 'Ирина', middleName: null };
   const session = { user, expiresAt: new Date(Date.now() + 60_000).toISOString(), csrfToken: 'A'.repeat(43) };
-  const fetch = t.mock.method(globalThis, 'fetch', async () => json(session));
+  Object.defineProperty(globalThis, 'location', { configurable: true, value: new URL('https://crm.example.test/') });
+  t.after(() => { delete globalThis.location; });
+  const fetch = t.mock.method(globalThis, 'fetch', async path => Object.defineProperties(json(session), {
+    type: { value: 'basic' }, url: { value: `https://crm.example.test${path}` },
+  }));
   const signal = new AbortController().signal;
   assert.deepEqual(await getSession(signal), { ok: true, value: session });
-  assert.deepEqual(await login({ login: values.login, password: values.password }, signal), { ok: true, value: session });
+  const finalHeaders = t.mock.fn();
+  assert.deepEqual(await login({ login: values.login, password: values.password }, signal, finalHeaders),
+    { ok: true, value: session });
+  assert.equal(finalHeaders.mock.callCount(), 1);
   assert.deepEqual(JSON.parse(fetch.mock.calls[1].arguments[1].body),
     { login: values.login, password: values.password.normalize('NFC') });
   fetch.mock.mockImplementation(async () => json({ ...session, user: { ...user, middleName: 'Тестовна' } }));
@@ -194,4 +205,10 @@ test('Auth reads schema 000003 on login and session, and rejects legacy or incom
     fetch.mock.mockImplementation(async () => json({ ...session, user: invalid }));
     assert.deepEqual(await getSession(signal), { ok: false, code: 'unverified_response' });
   }
+  fetch.mock.mockImplementation(async () => Object.defineProperties(json(session), {
+    type: { value: 'basic' }, url: { value: 'https://crm.example.test/unexpected' },
+  }));
+  assert.deepEqual(await login({ login: values.login, password: values.password }, signal, finalHeaders),
+    { ok: false, code: 'unverified_response' });
+  assert.equal(finalHeaders.mock.callCount(), 1);
 });

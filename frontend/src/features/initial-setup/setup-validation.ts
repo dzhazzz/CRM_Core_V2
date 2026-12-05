@@ -36,8 +36,8 @@ export function phoneNumber(raw: string, region: string): string | null {
   if (!/^[+0-9 ()-]+$/.test(raw)) return null;
   const compact = raw.replace(/[ ()-]/g, '');
   const code = callingCodes[region];
-  if (!code) return null;
-  const prefix = `+${code}`;
+  if (!code && region !== '') return null;
+  const prefix = code ? `+${code}` : '';
   const international = compact.startsWith('+') ? compact : prefix + compact;
   return international.startsWith(prefix) && international.length > prefix.length &&
     /^\+[1-9][0-9]{1,14}$/.test(international) ? international : null;

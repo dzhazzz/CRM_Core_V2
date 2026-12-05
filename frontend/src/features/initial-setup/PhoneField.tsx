@@ -16,16 +16,17 @@ function Flag({ region }: { region: string }) {
   </svg>;
 }
 
-type Props = { number: string; region: string; error?: string; onNumber: (value: string) => void; onRegion: (id: string) => void };
+type Props = { number: string; region: string; error?: string; countryName?: boolean; onNumber: (value: string) => void; onRegion: (id: string) => void };
 
-export function PhoneField({ number, region, error, onNumber, onRegion }: Props) {
+export function PhoneField({ number, region, error, countryName, onNumber, onRegion }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const search = useRef<HTMLInputElement>(null);
-  const current = countries.find(country => country.id === region)!;
+  const current = countries.find(country => country.id === region);
+  const codeDescription = current && !countryName ? 'setup-phone-code' : undefined;
   const term = searchText(query);
   const matches = countries.filter(country => searchText(country.name).includes(term) ||
     country.code.startsWith(term) || country.code.slice(1).startsWith(term));
@@ -58,6 +59,7 @@ export function PhoneField({ number, region, error, onNumber, onRegion }: Props)
   function navigate(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'Escape') {
       event.preventDefault();
+      event.stopPropagation();
       close();
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
@@ -74,22 +76,25 @@ export function PhoneField({ number, region, error, onNumber, onRegion }: Props)
         onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
         <div className="setup-phone-control" data-invalid={Boolean(error)}>
           <button type="button" className="setup-phone-trigger" ref={trigger}
-            aria-label={`Выбрать страну: ${current.name} (${current.code})`}
+            aria-label={current ? `Выбрать страну: ${current.name} (${current.code})` : 'Выбрать страну'}
             aria-expanded={open} aria-controls={open ? 'setup-country-search' : undefined}
             onClick={() => {
               if (open) return close();
               setQuery('');
-              setActive(countries.indexOf(current));
+              setActive(current ? countries.indexOf(current) : 0);
               setOpen(true);
             }}>
-            <Flag region={current.id} />
+            {current && !countryName ? <Flag region={current.id} />
+              : <span className="setup-phone-country">{current ? `${current.name} ${current.code}` : 'Страна'}</span>}
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none">
               <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
-          <span className="setup-phone-code" id="setup-phone-code">{current.code}</span>
-          <input {...attributes} aria-describedby={['setup-phone-code', attributes['aria-describedby']].filter(Boolean).join(' ')}
-            type="tel" autoComplete="tel-national" value={number} onChange={event => onNumber(event.currentTarget.value)} />
+          {codeDescription && <span className="setup-phone-code" id={codeDescription}>{current?.code}</span>}
+          <input {...attributes} aria-describedby={[codeDescription, attributes['aria-describedby']].filter(Boolean).join(' ') || undefined}
+            type="tel" autoComplete={current ? 'tel-national' : 'tel'}
+            placeholder={current ? (countryName ? 'Номер' : undefined) : 'Международный номер'} value={number}
+            onChange={event => onNumber(event.currentTarget.value)} />
         </div>
         {open && <div className="setup-country-menu">
           <input id="setup-country-search" ref={search} type="text" role="combobox"

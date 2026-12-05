@@ -1,14 +1,16 @@
 import { useCallback } from 'react';
 import { SetupWizard } from '../features/initial-setup/SetupWizard';
-import { AuthorizedArea, AuthUnavailable, AuthWait, LoginForm } from '../features/auth/AuthScreen';
+import { AuthCoordinationBlocked, AuthUnavailable, AuthWait, LoginForm } from '../features/auth/AuthScreen';
 import { useAuthentication } from '../features/auth/useAuthentication';
+import { Workspace } from '../features/workspace/Workspace';
 
 export function App() {
-  const { state, check, signIn, signOut } = useAuthentication();
+  const { state, suspended, check, signIn, signOut, runProtected } = useAuthentication();
   const continueToLogin = useCallback(() => void check('session'), [check]);
-  const name = state.phase === 'authorized'
-    ? [state.session.user.lastName, state.session.user.firstName, state.session.user.middleName].filter(Boolean).join(' ')
-    : '';
+  if (state.phase === 'authorized') {
+    return <Workspace key={state.workspace.revision} workspace={state.workspace} feedback={state.feedback}
+      suspended={suspended} onLogout={() => void signOut()} runProtected={runProtected} />;
+  }
   return (
     <div className="shell">
       <header className="product">
@@ -24,11 +26,11 @@ export function App() {
       {state.phase === 'checking' && <AuthWait outcome={
         state.check === 'login' || state.check === 'logout' ? state.check : undefined
       } />}
+      {state.phase === 'coordination' && <AuthCoordinationBlocked issue={state.issue}
+        onRetry={() => void check('installation')} />}
       {state.phase === 'unavailable' && <AuthUnavailable onRetry={() => void check(state.check)} />}
       {state.phase === 'setup' && <SetupWizard onContinue={continueToLogin} />}
       {state.phase === 'login' && <LoginForm pending={Boolean(state.pending)} feedback={state.feedback} signIn={signIn} />}
-      {state.phase === 'authorized' && <AuthorizedArea name={name}
-        feedback={state.feedback} onLogout={() => void signOut()} />}
     </div>
   );
 }

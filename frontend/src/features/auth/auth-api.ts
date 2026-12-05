@@ -16,7 +16,7 @@ export type Session = {
   csrfToken: string;
 };
 type Failure = { ok: false; code: AuthError; retryAt?: number };
-type Result<T> = { ok: true; value: T } | Failure;
+export type AuthResult<T> = { ok: true; value: T } | Failure;
 export type Credentials = { login: string; password: string };
 
 function isName(value: unknown): value is string {
@@ -51,22 +51,32 @@ function failure(response: Response, body: unknown): Failure {
 
 async function request<T>(
   action: 'login' | 'session' | 'logout', success: 200 | 204,
-  check: (response: Response) => Promise<Result<T>>, init: RequestInit, signal: AbortSignal,
-): Promise<Result<T>> {
+  check: (body: unknown, text: string) => AuthResult<T>, init: RequestInit, signal: AbortSignal,
+  onFinalHeaders?: () => void,
+): Promise<AuthResult<T>> {
+  const unverified: Failure = { ok: false, code: 'unverified_response' };
+  const path = `${prefix}/${action}`;
   try {
     return await withinRequestBudget(init.method === 'POST' ? 30_000 : 15_000, signal, async requestSignal => {
-      const response = await fetch(`${prefix}/${action}`, { ...requestOptions, ...init, signal: requestSignal });
-      if (response.redirected) return { ok: false, code: 'unverified_response' };
-      if (response.status === success) return check(response);
-      return isJson(response) ? failure(response, await response.json()) : { ok: false, code: 'unverified_response' };
+      const response = await fetch(path, { ...requestOptions, ...init, signal: requestSignal });
+      requestSignal.throwIfAborted();
+      if (response.redirected) return unverified;
+      if (onFinalHeaders) {
+        if (response.type !== 'basic' || response.url !== new URL(path, location.href).href || response.status < 200) {
+          return unverified;
+        }
+        onFinalHeaders();
+      }
+      const text = await response.text();
+      const body: unknown = response.status !== 204 && isJson(response) ? JSON.parse(text) : undefined;
+      return response.status === success ? check(body, text) : failure(response, body);
     });
   } catch {
-    return { ok: false, code: 'unverified_response' };
+    return unverified;
   }
 }
 
-async function readSession(response: Response): Promise<Result<Session>> {
-  const body: unknown = isJson(response) ? await response.json() : undefined;
+function readSession(body: unknown): AuthResult<Session> {
   return sessionBody(body) ? { ok: true, value: body } : { ok: false, code: 'unverified_response' };
 }
 
@@ -74,16 +84,16 @@ export function getSession(signal: AbortSignal) {
   return request('session', 200, readSession, {}, signal);
 }
 
-export function login({ login, password }: Credentials, signal: AbortSignal) {
+export function login({ login, password }: Credentials, signal: AbortSignal, onFinalHeaders: () => void) {
   return request('login', 200, readSession, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-CRM-Auth': '1' },
     body: JSON.stringify({ login, password: password.normalize('NFC') }),
-  }, signal);
+  }, signal, onFinalHeaders);
 }
 
-export function logout(csrfToken: string, signal: AbortSignal) {
-  return request('logout', 204, async response => (await response.text()) === ''
+export function logout(csrfToken: string, signal: AbortSignal, onFinalHeaders: () => void) {
+  return request('logout', 204, (_body, text) => text === ''
     ? { ok: true, value: undefined } : { ok: false, code: 'unverified_response' },
-  { method: 'POST', headers: { 'X-CRM-CSRF': csrfToken } }, signal);
+  { method: 'POST', headers: { 'X-CRM-CSRF': csrfToken } }, signal, onFinalHeaders);
 }
