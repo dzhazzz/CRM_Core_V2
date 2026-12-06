@@ -36,4 +36,4 @@
 
 ### 7.1. Реестр решений в работе GPT
 
-См. [AGENTS.md — Документация и реестр решений](../AGENTS.md#10-документация-и-реестр-решений) и [DECISION-REGISTER.md](DECISION-REGISTER.md).
+См. [AGENTS.md — Документация и реестр решений](../AGENTS.md#10-документация-и-реестр-решений) и [DECISION-INDEX.md](DECISION-INDEX.md).
