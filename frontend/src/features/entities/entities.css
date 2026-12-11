@@ -1,0 +1,123 @@
+.entities-list {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 7px;
+}
+.entities-list table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.entities-list :is(th, td) {
+  height: 32px;
+  padding: 0 8px;
+  text-align: start;
+  border-block-end: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.entities-list th { font-weight: 500; color: var(--muted); }
+.entities-list th:first-child { width: 54%; }
+.entities-list tr:last-child td { border-block-end: 0; }
+.entity-row-action {
+  min-height: 31px;
+  padding: 4px 0;
+  border: 0;
+  text-align: start;
+  color: var(--accent);
+  background: transparent;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.entity-row-action:hover { text-decoration: underline; }
+.entities-empty { margin: 0; padding: 24px 8px; color: var(--muted); text-align: center; }
+.entities-pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-block-start: 12px;
+}
+.entities-pagination > div { display: flex; align-items: center; gap: 8px; }
+.entities-pagination label { margin-inline-end: -8px; }
+.entities-pagination > span { flex: 1 1 auto; font-variant-numeric: tabular-nums; }
+.entities-pagination :is(.button, select), .entities-list > .button {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.entities-list > .button { margin: 0 4px 8px; }
+.entities-pagination .button { min-width: 32px; font-size: 19px; line-height: 1; }
+.entities-pagination :disabled { color: var(--muted); background: var(--background); cursor: default; }
+dialog.entity-dialog { width: min(600px, calc(100vw - 32px)); }
+dialog.entity-dialog.users-dialog--small { width: min(448px, calc(100vw - 32px)); }
+.entity-dialog .users-dialog-heading h2 { overflow-wrap: anywhere; min-width: 0; }
+.entity-fields { display: grid; gap: 12px; }
+.entity-fields .field { margin: 0; }
+.entity-dialog textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+.entity-dialog :is(input, textarea)[aria-invalid="true"] { border-color: var(--danger); }
+.entity-dialog :is(input, textarea)[readonly] { background: var(--background); }
+.entity-dialog .notice { margin: 0 0 12px; }
+.entity-dialog .notice--error { color: var(--danger); }
+.entity-dialog :is(dl, ul, h3) { margin: 0; }
+.entity-dialog h3 { margin-block: 12px 4px; font-size: 16px; }
+.entity-dialog dt { color: var(--muted); }
+.entity-dialog dd { margin: 0 0 8px; }
+.entity-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.entity-system-fields { list-style: none; padding: 0; }
+.entity-system-fields li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 12px;
+  min-block-size: 32px;
+  border-block-end: 1px solid var(--border);
+}
+.entity-system-fields code { color: var(--muted); }
+.entity-current {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.entity-current h3 { margin-top: 0; }
+.entity-dialog .button[data-entity-danger]:not(:disabled) {
+  color: var(--surface);
+  background: var(--danger);
+  border-color: var(--danger);
+}
+@media (max-width: 640px) {
+  dialog.entity-dialog:not(.users-dialog--small) {
+    width: calc(100vw - 32px);
+    height: fit-content;
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    border-radius: 12px;
+  }
+  dialog.entity-dialog:not(.users-dialog--small) .users-dialog-frame {
+    height: auto;
+    max-height: calc(100dvh - 32px);
+  }
+  .entities-list :is(th, td) { padding-inline: 4px; }
+  .entities-list th:first-child { width: 50%; }
+  .entity-row-action, .entities-pagination :is(.button, select), .entities-list > .button {
+    min-height: 44px;
+  }
+  .entities-pagination .button { min-width: 44px; }
+  .entity-dialog :is(.button, .field input, .field textarea) { min-height: 44px; }
+}

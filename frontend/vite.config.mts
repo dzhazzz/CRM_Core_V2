@@ -13,5 +13,7 @@ export default defineConfig({
     outDir: 'dist',
     assetsDir: 'assets',
     sourcemap: false,
+    // Keep the license for the bundled Unicode data in the distributed JavaScript.
+    rolldownOptions: { output: { comments: { legal: true } } },
   },
 });

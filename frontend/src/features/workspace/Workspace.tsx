@@ -2,6 +2,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Button } from '../../ui/Button';
 import { Notice } from '../../ui/Notice';
 import type { RunProtected, WorkspaceSession } from '../auth/useAuthentication';
+import { EntitiesSection, entityAccess } from '../entities/EntitiesSection';
+import type { EntityAccess } from '../entities/EntitiesSection';
+import { getEntitiesPage } from '../entities/entities-api';
+import type { EntitiesPage, EntityResult } from '../entities/entities-api';
 import { getUserAvatar, getUsersPage } from './users-api';
 import type { UsersPageResult } from './users-api';
 import { UsersTable, UsersTablePlaceholder } from './UsersTable';
@@ -14,6 +18,7 @@ import './workspace.css';
 const icons = {
   product: <path d="M8 1.5l5.5 3.2v6.6L8 14.5l-5.5-3.2V4.7z M2.5 4.7L8 8l5.5-3.3M8 8v6.5" />,
   users: <><circle cx="6" cy="5" r="2.1" /><path d="M1.8 13v-1.6A3.2 3.2 0 0 1 5 8.2h2a3.2 3.2 0 0 1 3.2 3.2V13M10.4 3.1a2.1 2.1 0 0 1 0 4.1m.8 1.3a3 3 0 0 1 3 3V13" /></>,
+  entities: <path d="M2 2.5h5v5H2zm7 0h5v5H9zm-7 6h5v5H2zm7 0h5v5H9z" />,
   account: <><circle cx="8" cy="5" r="2.6" /><path d="M2.8 14v-1a4 4 0 0 1 4-4h2.4a4 4 0 0 1 4 4v1" /></>,
   logout: <path d="M7 2.5H3v11h4m3-8l3 2.5-3 2.5M6 8h7" />,
   plus: <path d="M8 3v10M3 8h10" />,
@@ -40,6 +45,8 @@ export function Workspace({
   const [avatarUrl, setAvatarUrl] = useState<string>();
   const avatarResource = useRef<string>(undefined);
   const [access, setAccess] = useState<Access>({ kind: 'checking' });
+  const [entities, setEntities] = useState<EntityAccess>('checking');
+  const entitiesSeed = useRef<EntityResult<EntitiesPage>>(undefined);
   const [attempt, setAttempt] = useState(0);
   const [section, setSection] = useState(() => location.hash);
   const [popup, setPopup] = useState<UserTarget>();
@@ -52,8 +59,14 @@ export function Workspace({
   const [identity, setIdentity] = useState<UserProfile>();
   const focusReturn = useRef<HTMLElement>(null);
   const usersRequested = section === '#users';
+  const entitiesRequested = section === '#entities';
   const heading = useRef<HTMLHeadingElement>(null);
   const denyList = useCallback(() => setAccess({ kind: 'denied' }), []);
+  const takeEntitiesSeed = useCallback(() => {
+    const seed = entitiesSeed.current;
+    entitiesSeed.current = undefined;
+    return seed;
+  }, []);
   const showAvatar = useCallback((blob: Blob | null) => {
     if (avatarResource.current) URL.revokeObjectURL(avatarResource.current);
     avatarResource.current = blob ? URL.createObjectURL(blob) : undefined;
@@ -87,6 +100,7 @@ export function Workspace({
     if (suspended) {
       setPopup(undefined);
       setUpdated('');
+      entitiesSeed.current = undefined;
     }
   }, [suspended]);
 
@@ -106,6 +120,18 @@ export function Workspace({
   }, [workspace, user.id, attempt, runProtected, showAvatar]);
 
   useEffect(() => {
+    const controller = new AbortController();
+    void runProtected<EntityResult<EntitiesPage>>(workspace, controller.signal, async signal => {
+      const result = await getEntitiesPage(1, 25, signal);
+      return !result.ok && result.code === 'session_required' ? { sessionRequired: true } : { value: result };
+    }, result => {
+      entitiesSeed.current = result;
+      setEntities(entityAccess(result));
+    });
+    return () => controller.abort();
+  }, [workspace, runProtected]);
+
+  useEffect(() => {
     if (!avatarRefresh) return;
     const controller = new AbortController();
     void runProtected(workspace, controller.signal, async signal => {
@@ -116,6 +142,7 @@ export function Workspace({
   }, [avatarRefresh, user.id, workspace, runProtected, showAvatar]);
 
   const canList = !suspended && access.kind === 'available';
+  const canListEntities = !suspended && (entities === 'available' || (canList && entities === 'unavailable'));
   const inUsersSection = section === '' || usersRequested;
   const accountConfirmed = !suspended && (access.kind !== 'checking' || attempt > 0);
   function showPopup(target: UserTarget, trigger: HTMLElement | null = document.activeElement as HTMLElement | null) {
@@ -155,35 +182,46 @@ export function Workspace({
     </header>
     <div className="workspace-layout">
       <div className="workspace-context">
-        {(canList || accountConfirmed) && <nav aria-label="Рабочая навигация">
-          {canList && <a href="#users" tabIndex={0} aria-current="page" onClick={event => {
+        {(canList || canListEntities || accountConfirmed) && <nav aria-label="Рабочая навигация">
+          {canList && <a href="#users" tabIndex={0} aria-current={inUsersSection ? 'page' : undefined} onClick={event => {
             event.preventDefault();
             void runProtected(workspace, workspace.controller.signal, async () => ({ value: undefined }), () => {
               location.hash = 'users';
               setSection(location.hash);
             });
           }}><WorkspaceIcon name="users" />Пользователи</a>}
+          {canListEntities && <a href="#entities" aria-current={entitiesRequested ? 'page' : undefined} onClick={event => {
+            event.preventDefault();
+            void runProtected(workspace, workspace.controller.signal, async () => ({ value: undefined }), () => {
+              location.hash = 'entities';
+              setSection(location.hash);
+            });
+          }}><WorkspaceIcon name="entities" />Конструктор сущностей</a>}
           {accountConfirmed && <Button variant="quiet" onClick={event => openProfile(event.currentTarget)}>
             <WorkspaceIcon name="account" />Мой профиль
           </Button>}
         </nav>}
       </div>
-      <main id="users" className="workspace-panel" aria-labelledby="workspace-heading">
-        <div className="workspace-panel-heading">
-          <h1 id="workspace-heading" tabIndex={-1} ref={heading}>
-            {canList || usersRequested || access.kind === 'unavailable' ? 'Пользователи' : 'Рабочая область'}
-          </h1>
-          {canList && inUsersSection && <Button variant="primary" disabled={!listReady} onClick={event => {
-            const trigger = event.currentTarget;
-            void runProtected(workspace, workspace.controller.signal, async () => ({ value: undefined }),
-              () => showPopup({ kind: 'create' }, trigger));
-          }}><WorkspaceIcon name="plus" />Создать</Button>}
-        </div>
-        {feedback && <Notice>{feedback}</Notice>}
-        {updated && <Notice>{updated}</Notice>}
-        {(suspended || access.kind === 'checking') && <UsersTablePlaceholder kind="checking" />}
-        {!suspended && access.kind === 'denied' && usersRequested && <UsersTablePlaceholder kind="denied" />}
-        {!suspended && access.kind === 'unavailable' && <UsersTablePlaceholder kind="unavailable" retry={retryList} />}
+      <main id={entitiesRequested ? 'entities' : 'users'} className="workspace-panel" aria-labelledby="workspace-heading">
+        {entitiesRequested && !suspended ? <EntitiesSection heading={heading} workspace={workspace} runProtected={runProtected}
+          access={entities} takeInitial={takeEntitiesSeed} onAccess={setEntities} feedback={feedback} /> : <>
+          <div className="workspace-panel-heading">
+            <h1 id="workspace-heading" tabIndex={-1} ref={heading}>
+              {entitiesRequested ? 'Конструктор сущностей'
+                : canList || usersRequested || access.kind === 'unavailable' ? 'Пользователи' : 'Рабочая область'}
+            </h1>
+            {canList && inUsersSection && <Button variant="primary" disabled={!listReady} onClick={event => {
+              const trigger = event.currentTarget;
+              void runProtected(workspace, workspace.controller.signal, async () => ({ value: undefined }),
+                () => showPopup({ kind: 'create' }, trigger));
+            }}><WorkspaceIcon name="plus" />Создать</Button>}
+          </div>
+          {feedback && <Notice>{feedback}</Notice>}
+          {updated && <Notice>{updated}</Notice>}
+          {(suspended || access.kind === 'checking') && <UsersTablePlaceholder kind="checking" />}
+          {!suspended && access.kind === 'denied' && usersRequested && <UsersTablePlaceholder kind="denied" />}
+          {!suspended && access.kind === 'unavailable' && <UsersTablePlaceholder kind="unavailable" retry={retryList} />}
+        </>}
         {access.kind === 'available' && <UsersTable initialPage={access.page} workspace={workspace} runProtected={runProtected}
           section={!suspended && inUsersSection ? section : null} refresh={refresh} onDenied={denyList}
           onReady={setListReady} onOpenUser={(id, trigger) => showPopup({ kind: 'profile', id, administrative: true }, trigger)} />}

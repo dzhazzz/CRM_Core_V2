@@ -15,6 +15,7 @@ import { usersCreateRawRoute } from './users/users-create-http.js';
 import { usersProfileRawRoute } from './users/users-profile-http.js';
 import { usersAccountRawRoute } from './users/users-account-http.js';
 import { usersAvatarRawRoute } from './users/users-avatar-http.js';
+import { entitiesRawRoute } from './entities/entities-http.js';
 
 const logger = new Logger('Bootstrap');
 let app: INestApplication | undefined;
@@ -24,6 +25,7 @@ try {
   app = await NestFactory.create(AppModule, { abortOnError: false, bodyParser: false });
   registerHttpBodyParsers(app, [
     ...authRawRoutes, usersRawRoute, usersCreateRawRoute, usersAccountRawRoute, usersAvatarRawRoute, usersProfileRawRoute,
+    entitiesRawRoute,
   ]);
   registerFrontendStatic(app);
   const httpShutdown: HttpShutdownService = app.get(HttpShutdownService);

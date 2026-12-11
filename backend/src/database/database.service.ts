@@ -28,7 +28,7 @@ type Failure = 'unavailable' | 'query_failed' | 'lock_timeout' | 'deadlock' | 't
   'startup_schema_unavailable' | 'startup_schema_incompatible' |
   'startup_installation_invalid' | 'startup_schema_check_failed' | 'shutdown_timeout';
 
-const REQUIRED_SCHEMA_VERSION = 7;
+const REQUIRED_SCHEMA_VERSION = 8;
 
 function isUuid(value: unknown): boolean {
   return typeof value === 'string' && value.length === 36 &&

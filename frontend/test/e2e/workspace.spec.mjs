@@ -20,8 +20,12 @@ const photo = Buffer.from('UklGRnABAABXRUJQVlA4IGQBAAAQCQCdASowADAAPm00lUgkIqIhI
 const reject = (route, status, code) => route.fulfill({ status, json: { error: { code } } });
 const nav = (page) => page.getByRole('link', { name: 'Пользователи' });
 const heading = (page, name) => page.getByRole('heading', { name, exact: true });
+const entityNav = page => page.getByRole('link', { name: 'Конструктор сущностей', exact: true });
+const entitiesPage = name => ({ page: 1, pageSize: 25, total: 1, items: [{
+  id: 'b0000000-0000-4000-8000-000000000001', name, code: 'test_entity',
+}] });
 
-async function mock(page, { list, avatar, logOut, verifySession } = {}) {
+async function mock(page, { list, avatar, entities, logOut, verifySession } = {}) {
   const calls = { list: 0, avatar: 0, logout: 0, session: 0 };
   const active = session();
   let authorized = true;
@@ -39,10 +43,14 @@ async function mock(page, { list, avatar, logOut, verifySession } = {}) {
         expect(route.request().method()).toBe('GET');
         expect(search).toBe('');
         return list ? list(route, calls) : route.fulfill({ json: firstPage });
+      case '/api/v1/users/' + user.id:
+        return route.fulfill({ json: firstPage.items[0] });
       case '/api/v1/users/' + user.id + '/avatar':
         ++calls.avatar;
         expect(route.request().method()).toBe('GET');
         return avatar ? avatar(route) : reject(route, 404, 'avatar_not_found');
+      case '/api/v1/entities':
+        return entities ? entities(route) : route.abort();
       case '/api/v1/auth/logout':
         ++calls.logout;
         expect(route.request().method()).toBe('POST');
@@ -56,6 +64,64 @@ async function mock(page, { list, avatar, logOut, verifySession } = {}) {
   });
   return calls;
 }
+
+async function expectUsersAndOwnProfile(page) {
+  await expect(page.getByRole('button', { name: 'Открыть профиль: Морозова Елена' })).toBeVisible();
+  await expect(page.locator('.workspace-avatar img')).toBeVisible();
+  await page.getByRole('button', { name: 'Открыть свой профиль' }).click();
+  const profile = page.getByRole('dialog');
+  await expect(profile.getByRole('heading', { name: 'Елена Морозова' })).toBeVisible();
+  await profile.getByLabel('Закрыть', { exact: true }).click();
+  await expect(profile).toHaveCount(0);
+}
+
+test('entity probe can wait while Users, the avatar and the own profile are usable', async ({ page }) => {
+  const started = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  let entityReads = 0;
+  const calls = await mock(page, {
+    avatar: route => route.fulfill({ contentType: 'image/webp', body: photo }),
+    entities: async route => {
+      entityReads++;
+      started.resolve();
+      await release.promise;
+      return route.fulfill({ json: entitiesPage('Доступная сущность') });
+    },
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  try {
+    await page.goto('/');
+    await started.promise;
+    await expectUsersAndOwnProfile(page);
+    await expect(entityNav(page)).toHaveCount(0);
+  } finally { release.resolve(); }
+
+  await entityNav(page).click();
+  await expect(page.getByRole('button', { name: 'Доступная сущность' })).toBeVisible();
+  expect(calls.list).toBe(1);
+  expect(entityReads).toBe(1);
+});
+
+test('entity probe failure leaves Users and the own profile usable and exposes only retry', async ({ page }) => {
+  let unavailable = true;
+  const calls = await mock(page, {
+    avatar: route => route.fulfill({ contentType: 'image/webp', body: photo }),
+    entities: route => unavailable ? reject(route, 503, 'permission_unavailable')
+      : route.fulfill({ json: entitiesPage('Доступная сущность') }),
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await expectUsersAndOwnProfile(page);
+
+  await entityNav(page).click();
+  await expect(page.getByRole('alert')).toContainText('Не удалось загрузить список сущностей');
+  await expect(page.getByRole('table', { name: 'Сущности' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Создать сущность' })).toHaveCount(0);
+  unavailable = false;
+  await page.getByRole('button', { name: 'Повторить' }).click();
+  await expect(page.getByRole('button', { name: 'Доступная сущность' })).toBeVisible();
+  expect(calls.list).toBe(1);
+});
 
 test('authorized shell shows the first page once, the current avatar and profile actions', async ({ page }) => {
   const calls = await mock(page, { avatar: route => route.fulfill({ contentType: 'image/webp', body: photo }) });
@@ -118,13 +184,19 @@ test('403 from Users hides navigation and explicit section access explains the r
 
 for (const source of ['list', 'avatar']) {
   test('401 from ' + source + ' clears the workspace without repeating a request', async ({ page }) => {
-    const calls = await mock(page, { [source]: route => reject(route, 401, 'session_required') });
-    await page.goto('/');
-    await expect(heading(page, 'Вход в CRM')).toBeVisible();
-    await expect(page.getByRole('status')).toContainText('Войдите в систему повторно.');
-    await expect(page.locator('.workspace')).toHaveCount(0);
-    expect(calls[source]).toBe(1);
-    expect(calls.session).toBe(1);
+    const release = Promise.withResolvers();
+    const calls = await mock(page, {
+      [source]: route => reject(route, 401, 'session_required'),
+      entities: async route => { await release.promise; return route.abort(); },
+    });
+    try {
+      await page.goto('/');
+      await expect(heading(page, 'Вход в CRM')).toBeVisible();
+      await expect(page.getByRole('status')).toContainText('Войдите в систему повторно.');
+      await expect(page.locator('.workspace')).toHaveCount(0);
+      expect(calls[source]).toBe(1);
+      expect(calls.session).toBe(1);
+    } finally { release.resolve(); }
   });
 }
 
@@ -146,13 +218,19 @@ test('503 remains a recoverable list failure independent of the avatar', async (
 });
 
 test('a valid Users page stays hidden when its session cannot be confirmed', async ({ page }) => {
-  const calls = await mock(page, { verifySession: route => reject(route, 503, 'auth_unavailable') });
-  await page.goto('/');
-  await expect(heading(page, 'CRM временно недоступна')).toBeVisible();
-  await expect(nav(page)).toHaveCount(0);
-  await expect(page.locator('.workspace-name')).toHaveCount(0);
-  expect(calls.list).toBe(1);
-  expect(calls.session).toBe(2);
+  const release = Promise.withResolvers();
+  const calls = await mock(page, {
+    verifySession: route => reject(route, 503, 'auth_unavailable'),
+    entities: async route => { await release.promise; return route.abort(); },
+  });
+  try {
+    await page.goto('/');
+    await expect(heading(page, 'CRM временно недоступна')).toBeVisible();
+    await expect(nav(page)).toHaveCount(0);
+    await expect(page.locator('.workspace-name')).toHaveCount(0);
+    expect(calls.list).toBe(1);
+    expect(calls.session).toBe(2);
+  } finally { release.resolve(); }
 });
 
 test('invalid success body cannot grant access', async ({ page }) => {
@@ -238,6 +316,10 @@ async function sharedSessionApi(context, initial, beforeReply = async () => {}) 
         if (lateStatus === 403) return reject(route, 403, 'permission_denied');
         if (!snapshot) return reject(route, 401, 'session_required');
         return snapshot.admin ? route.fulfill({ json: firstPage }) : reject(route, 403, 'permission_denied');
+      case '/api/v1/entities': {
+        const reply = await beforeReply('entities', client, snapshot);
+        return reply ? route.fulfill(reply) : route.abort();
+      }
       default:
         if (!/^\/api\/v1\/users\/[a-f0-9-]+\/avatar$/.test(path)) return route.abort();
         await beforeReply('avatar', client, snapshot);
@@ -254,6 +336,89 @@ async function signInAs(page, account) {
   await page.getByLabel('Логин').fill(account.login);
   await page.getByLabel('Пароль', { exact: true }).fill(testPassword);
   await page.getByRole('button', { name: 'Войти', exact: true }).click();
+}
+
+test('entity probe rejects a delayed success when its final session check sees a different account', async ({ context, page }) => {
+  const started = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const original = fixtureSession(user, 'A');
+  const fixture = await sharedSessionApi(context, original, async (kind, client, snapshot) => {
+    if (kind !== 'entities' || client !== page) return;
+    if (snapshot !== original) return { status: 403, json: { error: { code: 'permission_denied' } } };
+    started.resolve();
+    await release.promise;
+    return { json: entitiesPage('Данные прежней сессии') };
+  });
+  await page.addInitScript(() => {
+    window.oldEntityAccessWasVisible = false;
+    new MutationObserver(() => {
+      if (document.querySelector('.workspace-context a[href="#entities"]')) window.oldEntityAccessWasVisible = true;
+    }).observe(document, { subtree: true, childList: true });
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  try {
+    await page.goto('/#entities');
+    await started.promise;
+    await expect(nav(page)).toBeVisible();
+    await expect(entityNav(page)).toHaveCount(0);
+    fixture.setSession(fixtureSession(member, 'E'));
+  } finally { release.resolve(); }
+  await expect(page.locator('.workspace-name')).toHaveText('Анна Иванова');
+  await expect(page.getByRole('alert')).toContainText('Нет доступа к конструктору');
+  await expect(entityNav(page)).toHaveCount(0);
+  expect(await page.evaluate(() => window.oldEntityAccessWasVisible)).toBe(false);
+});
+
+for (const status of [200, 401, 403]) {
+  test('entity probe cancels a late ' + status + ' when another tab signs in', async ({ context, page }) => {
+    const started = Promise.withResolvers();
+    const release = Promise.withResolvers();
+    const original = fixtureSession(user, 'A');
+    const fixture = await sharedSessionApi(context, null, async (kind, client, snapshot) => {
+      if (kind !== 'entities') return;
+      if (client !== page || snapshot !== original) {
+        return { status: 403, json: { error: { code: 'permission_denied' } } };
+      }
+      started.resolve();
+      await release.promise;
+      return status === 200 ? { json: entitiesPage('Данные прежней сессии') }
+        : { status, json: { error: { code: status === 401 ? 'session_required' : 'permission_denied' } } };
+    });
+    await page.addInitScript(() => {
+      const fetchResource = window.fetch;
+      window.cancelledEntityProbe = false;
+      window.fetch = (input, options) => {
+        if (typeof input === 'string' && input.startsWith('/api/v1/entities?')) {
+          options?.signal?.addEventListener('abort', () => { window.cancelledEntityProbe = true; }, { once: true });
+        }
+        return fetchResource(input, options);
+      };
+    });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const peer = await context.newPage();
+    await peer.setViewportSize({ width: 1280, height: 800 });
+    try {
+      await peer.goto('/');
+      await expect(heading(peer, 'Вход в CRM')).toBeVisible();
+      fixture.setSession(original);
+      await page.goto('/#entities');
+      await started.promise;
+      await expect(nav(page)).toBeVisible();
+      await signInAs(peer, member);
+      await expect.poll(() => peer.evaluate(async () => (await navigator.locks.query()).pending
+        .some(lock => lock.name === 'crm-auth-session' && lock.mode === 'exclusive'))).toBe(true);
+      await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+      await expect(peer.locator('.workspace-name')).toHaveText('Анна Иванова');
+      await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+      await expect(page.locator('.workspace-name')).toHaveText('Анна Иванова');
+      await expect(page.getByRole('alert')).toContainText('Нет доступа к конструктору');
+      expect(await page.evaluate(() => window.cancelledEntityProbe)).toBe(true);
+    } finally { release.resolve(); }
+    await context.unrouteAll({ behavior: 'wait' });
+    await expect(entityNav(page)).toHaveCount(0);
+    await expect(page.getByText('Данные прежней сессии', { exact: true })).toHaveCount(0);
+    await expect(page.locator('.workspace-name')).toHaveText('Анна Иванова');
+  });
 }
 
 test('discards an administrative first page fetched after the initial session changed', async ({ context, page }) => {

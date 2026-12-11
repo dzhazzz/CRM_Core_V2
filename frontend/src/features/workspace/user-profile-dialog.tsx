@@ -16,8 +16,9 @@ export function ProfileIcon({ kind }: { kind: 'edit' | 'lock' }) {
   </svg>;
 }
 
-export function UserDialog({ title, children, actions, small, close, busy }: {
+export function UserDialog({ title, children, actions, small, close, busy, className }: {
   title: string; children: ReactNode; actions: ReactNode; small?: boolean; close: () => void; busy?: boolean;
+  className?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -27,7 +28,8 @@ export function UserDialog({ title, children, actions, small, close, busy }: {
     element?.querySelector<HTMLElement>('[data-dialog-initial-focus]')?.focus({ preventScroll: true });
     return () => element?.close();
   }, []);
-  return <dialog ref={dialog} className={'users-dialog' + (small ? ' users-dialog--small' : '')} aria-labelledby={titleId}
+  return <dialog ref={dialog} className={['users-dialog', small && 'users-dialog--small', className].filter(Boolean).join(' ')}
+    aria-labelledby={titleId}
     onCancel={event => {
       if (event.target !== event.currentTarget) return;
       event.preventDefault();
