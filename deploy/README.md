@@ -1,8 +1,8 @@
 # Развёртывание CRM через Docker Compose
 
-Этот Compose-комплект включает CRM Application (Backend и Frontend), PostgreSQL, Redis и File Storage, а в режиме A также Caddy. Для комплекта с USERS-05 используйте совместимые образы и миграции по `000007`. Backend требует точную версию 7. Старый Backend со схемой 2 и JSON-контрактом веб-мастера требует свой комплект.
+Этот Compose-комплект включает CRM Application (Backend и Frontend), PostgreSQL, Redis и File Storage, а в режиме A также Caddy. Backend комплекта [FIELD-01](../docs/FIELD-01-SPEC.md) требует точную схему 9. Используйте совместимые образы и комплект миграций по `000009`. Для прежних версий Backend используйте соответствующий им комплект.
 
-Публикация исходников по DEC-096 не выпускает production-релиз, образы Docker и архив миграций. До эксплуатационной приёмки на самостоятельном Linux/AMD64 используйте только фиктивный сервисный секрет. Проверка File Storage, монтирования `volume.subpath`, POSIX-прав, ротации и полного стека остаётся обязательной. См. [результаты практических проверок](../docs/POSTGRESQL-MIGRATIONS.md#практические-проверки-и-эксплуатационная-приёмка).
+Публикация исходников по DEC-498 не выпускает production-релиз, образы Docker и архив миграций. До эксплуатационной приёмки на самостоятельном Linux/AMD64 используйте только фиктивный сервисный секрет. Проверка File Storage, монтирования `volume.subpath`, POSIX-прав, ротации и полного стека остаётся обязательной. См. [результаты практических проверок](../docs/POSTGRESQL-MIGRATIONS.md#практические-проверки-и-эксплуатационная-приёмка).
 
 Целевая среда — Ubuntu 24.04 LTS, Linux AMD64, Docker Engine 28.0.0 или новее и Docker Compose Plugin 2.33.1 или новее. Проверьте версии команды Docker и плагина перед запуском. Compose использует `gw_priority`, чтобы CRM выходила во внешнюю сеть через `edge`.
 
@@ -79,7 +79,23 @@ node tools/docker-tests/run.mjs --context desktop-linux --installation-id $env:T
 | A — собственный Caddy | `compose.caddy.yaml` | Caddy публикует TCP 80/443 и принимает внешний трафик. `app` доступен Caddy в сети `edge`. Для публичного TLS укажите домен и обеспечьте достижимость портов для ACME. При изменении хостовых портов отдельно проверьте условия TLS и перенаправления. |
 | B — существующий Reverse Proxy | `compose.external-proxy.yaml` | `app` публикуется на `127.0.0.1:${CRM_HOST_PORT}` хоста. По умолчанию порт 3000. Для сценария нужен уже настроенный upstream на этом адресе. Caddy в состав режима B не входит. |
 
-Для HTTP/1.1 POST с точным URI `/api/v1/auth/login`, `/api/v1/initial-setup/complete` или `/api/v1/users` Caddy отправляет клиенту `Connection: close`. Это позволяет доставить ответ Backend о раннем отказе или таймауте, пока тело запроса ещё не дописано. То же правило действует для HTTP/1.1 `PATCH /api/v1/users/:userId` с точным URI и каноническим UUID в нижнем регистре по DEC-100 и DEC-101. По DEC-102 и DEC-104 правило также действует для канонических HTTP/1.1 `PATCH /api/v1/users/:userId/status` и `POST /api/v1/users/:userId/password-reset` с UUID в нижнем регистре. Эти соединения закрываются после ответа. Для GET, остальных маршрутов и HTTP/2 правило не применяется. В режиме External Proxy обеспечьте потоковую передачу тела и отсутствие автоматических повторов создания пользователя, изменения профиля, изменения статуса и сброса пароля.
+Для HTTP/1.1 Caddy отправляет клиенту `Connection: close` на перечисленных ниже маршрутах. Это позволяет доставить ранний отказ или таймаут Backend, пока клиент ещё передаёт тело запроса. Соединение закрывается после ответа.
+
+| Метод | Точный URI |
+|---|---|
+| POST | `/api/v1/auth/login` |
+| POST | `/api/v1/initial-setup/complete` |
+| POST | `/api/v1/users` |
+| PATCH | `/api/v1/users/:userId` |
+| PATCH | `/api/v1/users/:userId/status` |
+| POST | `/api/v1/users/:userId/password-reset` |
+| PUT | `/api/v1/users/:userId/avatar` |
+| POST | `/api/v1/entities/:entityId/fields` |
+| PATCH | `/api/v1/entities/:entityId/fields/:fieldId` |
+
+Сопоставление требует точного метода и URI без query-параметров и завершающего слеша. `:userId` — канонический UUID в нижнем регистре, `:entityId` и `:fieldId` — канонические UUIDv4 в нижнем регистре. Правила из [Caddyfile](caddy/Caddyfile) применяются только к указанным маршрутам по HTTP/1.1.
+
+В режиме External Proxy передавайте тело потоком и отключите автоматические повторы перечисленных запросов и `DELETE /api/v1/entities/:entityId/fields/:fieldId`. См. [транспорт FIELD-01](../docs/FIELD-01-SPEC.md#2-http-api).
 
 Для Auth API в режиме External Proxy передавайте запросы на Backend без перенаправления и повторной отправки. Отключите кэширование и подмену Auth-ответов. Если Backend отправляет `Set-Cookie`, передавайте его браузеру в финальном блоке заголовков ответа. Frontend использует финальные заголовки ожидаемого Auth POST для последующей сверки сессии под той же блокировкой. См. [DEC-113](../docs/DECISION-REGISTER.md#dec-113--критерий-снятия-pending-после-auth-post) и [протокол координации Auth](../docs/AUTHENTICATION-SPEC.md#межвкладочная-координация-dec-111).
 
@@ -243,7 +259,7 @@ docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml
    docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml exec --user postgres postgres psql -h postgres -p 5432 -U postgres -d crm_core -W -c 'SELECT 1;'
    docker compose -p crm-core --env-file .env -f compose.yaml -f compose.caddy.yaml exec redis redis-cli --user имя_оператора --askpass PING
    ```
-3. Подготовьте роль `crm_app` по [инструкции по секретам](secrets/README.md#ручная-подготовка-учётных-записей). Для новой базы комплекта с USERS-05 выполните `bootstrap`, настройте роль `crm_migrator` и вручную примените миграции до `000007`. Миграция `000003` допускает только чистую ненастроенную базу `000002`. Для базы на версии 6 вручную применяется `000007`. Перед запуском повторите `check` и подтвердите версию 7. [Процедура миграций](../docs/POSTGRESQL-MIGRATIONS.md)
+3. Подготовьте роль `crm_app` по [инструкции по секретам](secrets/README.md#ручная-подготовка-учётных-записей). Для новой базы комплекта FIELD-01 выполните `bootstrap`, настройте роль `crm_migrator` и вручную примените миграции по `000009`. Миграция `000003` допускает только чистую ненастроенную базу `000002`. Для совместимой базы на версии 8 ожидается только `000009`. Перед запуском повторите `check` и подтвердите версию 9 без ожидающих миграций. Для клиентской базы требуется отдельно выпущенный совместимый комплект. [Процедура миграций](../docs/POSTGRESQL-MIGRATIONS.md)
 4. Подготовьте том секрета по [порядку для File Storage](#подготовка-и-ручная-ротация-сервисного-секрета), запустите File Storage и дождитесь HTTP `204` при ручной проверке. Затем запустите приложение, а после него Caddy в режиме A:
 
    ```sh

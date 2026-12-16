@@ -23,12 +23,12 @@ export interface TransactionOptions {
   verifyCommitOnError?: true;
 }
 
-type Failure = 'unavailable' | 'query_failed' | 'lock_timeout' | 'deadlock' | 'transaction_timeout' | 'commit_unknown' | 'startup_timeout' |
+type Failure = 'unavailable' | 'query_failed' | 'lock_timeout' | 'deadlock' | 'statement_timeout' | 'transaction_timeout' | 'commit_unknown' | 'startup_timeout' |
   'startup_authentication' | 'startup_database_missing' | 'startup_rejected' |
   'startup_schema_unavailable' | 'startup_schema_incompatible' |
   'startup_installation_invalid' | 'startup_schema_check_failed' | 'shutdown_timeout';
 
-const REQUIRED_SCHEMA_VERSION = 8;
+const REQUIRED_SCHEMA_VERSION = 9;
 
 function isUuid(value: unknown): boolean {
   return typeof value === 'string' && value.length === 36 &&
@@ -185,7 +185,7 @@ export class DatabaseService implements QueryExecutor {
     } catch (error) {
       destroy = isTemporary(error) || this.stopping.signal.aborted || deadline?.signal.aborted === true;
       deadline?.check();
-      throw new DatabaseFailure(destroy ? 'unavailable' : 'query_failed');
+      throw new DatabaseFailure(destroy ? 'unavailable' : errorCode(error) === '57014' ? 'statement_timeout' : 'query_failed');
     } finally {
       deadline?.signal.removeEventListener('abort', interrupt);
       this.release(client, destroy);
@@ -244,7 +244,7 @@ export class DatabaseService implements QueryExecutor {
             const code = errorCode(error);
             const transactionTimedOut = options.handleTransactionTimeout && code === '25P04';
             destroy ||= transactionTimedOut || isTemporary(error);
-            const reason = code === '55P03' ? 'lock_timeout' :
+            const reason = code === '55P03' ? 'lock_timeout' : code === '57014' ? 'statement_timeout' :
               code === '40P01' && options.reportDeadlock ? 'deadlock' : 'query_failed';
             queryFailure = new DatabaseFailure(transactionTimedOut ? 'transaction_timeout' :
               destroy ? 'unavailable' : reason, uniqueViolation(error));

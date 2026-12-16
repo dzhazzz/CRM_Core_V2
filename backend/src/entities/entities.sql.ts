@@ -4,13 +4,13 @@ import type { QueryExecutor } from '../database/database.service.js';
 import { EntityFailure } from './entities-errors.js';
 import type { EntityChange, EntityCreate, EntityListQuery } from './entities-validation.js';
 
-const systemFields = [
-  { key: 'id', name: 'ID', type: 'integer' },
-  { key: 'created_at', name: 'Дата создания', type: 'timestamptz' },
-  { key: 'updated_at', name: 'Дата изменения', type: 'timestamptz' },
-  { key: 'created_by', name: 'Кем создана', type: 'user_uuid' },
-  { key: 'updated_by', name: 'Кем изменена', type: 'user_uuid' },
-  { key: 'assignees', name: 'Ответственный', type: 'user_uuid_list' },
+export const systemFields = [
+  { key: 'id', name: 'ID', nameKey: 'id', type: 'integer' },
+  { key: 'created_at', name: 'Дата создания', nameKey: 'дата создания', type: 'timestamptz' },
+  { key: 'updated_at', name: 'Дата изменения', nameKey: 'дата изменения', type: 'timestamptz' },
+  { key: 'created_by', name: 'Кем создана', nameKey: 'кем создана', type: 'user_uuid' },
+  { key: 'updated_by', name: 'Кем изменена', nameKey: 'кем изменена', type: 'user_uuid' },
+  { key: 'assignees', name: 'Ответственный', nameKey: 'ответственный', type: 'user_uuid_list' },
 ] as const;
 
 export type EntitySummary = { id: string; code: string; name: string };
@@ -72,10 +72,11 @@ export async function insertEntity(client: QueryExecutor, input: EntityCreate): 
   if (entity.rowCount !== 1) throw new DatabaseFailure('query_failed');
 
   const fields = await client.query(`
-    INSERT INTO crm.entity_system_fields (id, entity_id, system_key, name)
-    SELECT fields.id, $1::uuid, fields.system_key, fields.name
-    FROM unnest($2::uuid[], $3::text[], $4::text[]) AS fields(id, system_key, name)`,
-  [id, systemFields.map(() => randomUUID()), systemFields.map(field => field.key), systemFields.map(field => field.name)]);
+    INSERT INTO crm.entity_system_fields (id, entity_id, system_key, name, name_key)
+    SELECT fields.id, $1::uuid, fields.system_key, fields.name, fields.name_key
+    FROM unnest($2::uuid[], $3::text[], $4::text[], $5::text[]) AS fields(id, system_key, name, name_key)`,
+  [id, systemFields.map(() => randomUUID()), systemFields.map(field => field.key),
+    systemFields.map(field => field.name), systemFields.map(field => field.nameKey)]);
   if (fields.rowCount !== systemFields.length) throw new DatabaseFailure('query_failed');
   return selectEntity(client, id);
 }

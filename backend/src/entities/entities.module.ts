@@ -4,10 +4,12 @@ import { DatabaseModule } from '../database/database.module.js';
 import { PermissionsModule } from '../permissions/permissions.module.js';
 import { EntitiesController } from './entities.controller.js';
 import { EntitiesService } from './entities.service.js';
+import { FieldsController } from './fields.controller.js';
+import { FieldsService } from './fields.service.js';
 
 @Module({
   imports: [ConfigModule, DatabaseModule, PermissionsModule],
-  controllers: [EntitiesController],
-  providers: [EntitiesService],
+  controllers: [EntitiesController, FieldsController],
+  providers: [EntitiesService, FieldsService],
 })
 export class EntitiesModule {}

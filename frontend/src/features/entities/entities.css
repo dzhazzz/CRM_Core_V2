@@ -78,17 +78,66 @@ dialog.entity-dialog.users-dialog--small { width: min(448px, calc(100vw - 32px))
 .entity-dialog dt { color: var(--muted); }
 .entity-dialog dd { margin: 0 0 8px; }
 .entity-description { white-space: pre-wrap; overflow-wrap: anywhere; }
-.entity-system-fields { list-style: none; padding: 0; }
-.entity-system-fields li {
+.entity-tabs {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 4px 12px;
-  min-block-size: 32px;
-  border-block-end: 1px solid var(--border);
+  gap: 8px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
 }
-.entity-system-fields code { color: var(--muted); }
+.entity-tabs button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.entity-tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--text); font-weight: 600; }
+.entity-tabs button:hover:not(:disabled) { background: var(--background); }
+.entity-tabs button:disabled { cursor: default; }
+.fields-toolbar {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+.fields-search { display: grid; flex: 1 1 180px; gap: 4px; min-width: 0; }
+.fields-toolbar .button { min-height: 40px; }
+.fields-search input, .field-dialog .field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.fields-table {
+  padding-inline: 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.fields-table table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.fields-table :is(th, td) {
+  height: 32px;
+  padding: 3px 4px;
+  text-align: start;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.fields-table th { color: var(--muted); font-weight: 500; }
+.fields-table th:first-child { width: 30%; }
+.fields-table th:nth-child(2) { width: 28%; }
+.fields-table tbody tr:last-child td { border-bottom: 0; }
+.fields-table .entities-empty { padding-block: 12px; }
+.field-dialog .field select[aria-invalid="true"] { border-color: var(--danger); }
+.field-dialog .field-checkbox { display: flex; align-items: center; gap: 8px; min-height: 32px; width: fit-content; }
+.field-dialog .field-checkbox input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 .entity-current {
   margin-bottom: 12px;
   padding: 8px 12px;

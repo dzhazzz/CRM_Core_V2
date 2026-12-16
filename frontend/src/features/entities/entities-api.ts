@@ -3,8 +3,8 @@ import { isEntityCode, pageSizes } from './entities-model';
 import type { EntityChange, EntityField, EntityInput, PageSize } from './entities-model';
 
 const prefix = '/api/v1/entities';
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$(?![\s\S])/;
-const systemFieldTypes = {
+export const entityUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$(?![\s\S])/;
+export const systemFieldTypes = {
   id: 'integer', created_at: 'timestamptz', updated_at: 'timestamptz',
   created_by: 'user_uuid', updated_by: 'user_uuid', assignees: 'user_uuid_list',
 } as const;
@@ -32,7 +32,7 @@ const fieldErrors = ['required', 'invalid_type', 'invalid_characters', 'invalid_
 const fieldNames = ['name', 'code', 'description'] as const;
 
 function asSummary(value: unknown): EntitySummary | undefined {
-  if (!isRecord(value) || typeof value.id !== 'string' || !uuid.test(value.id) ||
+  if (!isRecord(value) || typeof value.id !== 'string' || !entityUuid.test(value.id) ||
       typeof value.name !== 'string' || !value.name || typeof value.code !== 'string' || !isEntityCode(value.code)) return;
   return { id: value.id, name: value.name, code: value.code };
 }
@@ -45,7 +45,7 @@ function asDetail(value: unknown): EntityDetail | undefined {
   const fields: SystemField[] = [];
   for (const [index, raw] of value.systemFields.entries()) {
     const key = keys[index];
-    if (!isRecord(raw) || typeof raw.id !== 'string' || !uuid.test(raw.id) ||
+    if (!isRecord(raw) || typeof raw.id !== 'string' || !entityUuid.test(raw.id) ||
         typeof raw.name !== 'string' || !raw.name || raw.key !== key || raw.type !== systemFieldTypes[key]) return;
     fields.push({ id: raw.id, name: raw.name, key, type: systemFieldTypes[key] });
   }

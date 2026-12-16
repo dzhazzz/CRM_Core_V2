@@ -38,6 +38,14 @@ function composePair(first: number, second: number): number | undefined {
 
 // UAX #15 for Unicode 17.0.0, using canonical data and algorithmic Hangul.
 export function normalizeNfc17(value: string): string {
+  return normalize17(value, true);
+}
+
+export function normalizeNfd17(value: string): string {
+  return normalize17(value, false);
+}
+
+function normalize17(value: string, compose: boolean): string {
   if (!/[^\x00-\x7f]/.test(value)) return value;
   const result: number[] = [];
   const marks: { point: number; rank: number }[] = [];
@@ -45,7 +53,7 @@ export function normalizeNfc17(value: string): string {
   let previousRank = 0;
 
   function append(point: number, rank: number) {
-    if (starter >= 0 && (previousRank === 0 || previousRank < rank)) {
+    if (compose && starter >= 0 && (previousRank === 0 || previousRank < rank)) {
       const combined = composePair(result[starter], point);
       if (combined !== undefined) {
         result[starter] = combined;

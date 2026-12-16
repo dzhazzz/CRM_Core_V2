@@ -58,7 +58,7 @@ function readBody(request: IncomingMessage, maxBytes: number, signal?: AbortSign
 }
 
 export async function readRawJson(
-  request: IncomingMessage, maxBytes: number, signal?: AbortSignal,
+  request: IncomingMessage, maxBytes: number, signal?: AbortSignal, rejectNestedDuplicates = false,
 ): Promise<Record<string, unknown>> {
   const body = await readBody(request, maxBytes, signal);
   if (body.length === 0) throw new RawJsonFailure('invalid_request');
@@ -75,24 +75,25 @@ export async function readRawJson(
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     throw new RawJsonFailure('invalid_request');
   }
-  // JSON.parse validates syntax. Scan structural tokens only to recover duplicate top-level keys.
-  const keys = new Set<string>();
-  let depth = 0;
-  let nextIsKey = false;
+  // JSON.parse validates the grammar, so a string before a colon is always a key.
+  const keys: Array<Set<string> | undefined> = [];
+  let previous = '';
   for (const [token] of text.matchAll(/"(?:[^"\\]|\\[\s\S])*"|[{}\[\],:]/g)) {
-    if (token === '{' || token === '[') {
-      depth++;
-      if (depth === 1) nextIsKey = true;
+    if (token === '{') {
+      keys.push(rejectNestedDuplicates || keys.length === 0 ? new Set() : undefined);
+    } else if (token === '[') {
+      keys.push(undefined);
     } else if (token === '}' || token === ']') {
-      depth--;
-    } else if (depth === 1 && token === ',') {
-      nextIsKey = true;
-    } else if (depth === 1 && nextIsKey && token.startsWith('"')) {
-      const key = JSON.parse(token) as string;
-      if (keys.has(key)) throw new RawJsonFailure('duplicate_field');
-      keys.add(key);
-      nextIsKey = false;
+      keys.pop();
+    } else if (token === ':') {
+      const object = keys.at(-1);
+      if (object) {
+        const key = JSON.parse(previous) as string;
+        if (object.has(key)) throw new RawJsonFailure('duplicate_field');
+        object.add(key);
+      }
     }
+    previous = token;
   }
   return value as Record<string, unknown>;
 }

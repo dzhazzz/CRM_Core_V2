@@ -22,7 +22,7 @@ export function isEntityCode(value: unknown): value is string {
     /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$(?![\s\S])/.test(value);
 }
 
-function normalizeName(value: unknown): EntityName | FieldError['code'] {
+export function normalizeEntityName(value: unknown): EntityName | FieldError['code'] {
   if (typeof value !== 'string') return 'invalid_type';
   let followsLetter = false;
   for (const char of value) {
@@ -61,7 +61,7 @@ export function validateEntityCreate(body: Record<string, unknown>): EntityCreat
     throw new EntityFailure('invalid_request');
   }
   const fields: FieldError[] = [];
-  const name = Object.hasOwn(body, 'name') ? normalizeName(body.name) : 'required';
+  const name = Object.hasOwn(body, 'name') ? normalizeEntityName(body.name) : 'required';
   if (typeof name === 'string') fields.push({ field: 'name', code: name });
   const code = body.code;
   if (!isEntityCode(code)) {
@@ -85,7 +85,7 @@ export function validateEntityPatch(body: Record<string, unknown>): EntityChange
   const fields: FieldError[] = [];
   const changes: EntityChange = {};
   if (Object.hasOwn(body, 'name')) {
-    const name = normalizeName(body.name);
+    const name = normalizeEntityName(body.name);
     if (typeof name === 'string') fields.push({ field: 'name', code: name });
     else changes.name = name;
   }

@@ -7,7 +7,9 @@ import { EntityFailure } from './entities-errors.js';
 
 export const ENTITIES_PATH = '/api/v1/entities';
 const candidatePath = /^\/api\/v1\/entities(?:\/.*)?$/i;
-const detailPath = /^\/api\/v1\/entities\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$(?![\s\S])/;
+const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
+const detailPath = new RegExp('^' + ENTITIES_PATH + '/' + uuid + '$(?![\\s\\S])');
+const fieldsPath = new RegExp('^' + ENTITIES_PATH + '/(' + uuid + ')/fields(?:/(' + uuid + '))?$(?![\\s\\S])');
 const jsonType = /^application\/json(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|"utf-8"))?$/i;
 const maxBodyBytes = 32_768;
 const requestBudget = 15_000;
@@ -24,11 +26,12 @@ export const entitiesRawRoute = {
     response.setHeader('Cache-Control', 'no-store');
     const raw = request.url ?? '';
     const collection = raw.split('?', 1)[0] === ENTITIES_PATH;
-    if (!collection && !detailPath.test(raw)) {
+    const fields = fieldsPath.exec(raw);
+    if (!collection && !fields && !detailPath.test(raw)) {
       return reject(request, response, new EntityFailure('invalid_request'));
     }
 
-    const methods = collection ? ['GET', 'POST'] : ['GET', 'PATCH', 'DELETE'];
+    const methods = collection || (fields && !fields[2]) ? ['GET', 'POST'] : ['GET', 'PATCH', 'DELETE'];
     const method = request.method ?? '';
     if (!methods.includes(method)) {
       response.setHeader('Allow', methods.join(', '));
@@ -40,8 +43,11 @@ export const entitiesRawRoute = {
       return reject(request, response, new EntityFailure('invalid_request'));
     }
     if (hasBody && request.httpVersionMajor === 1) response.setHeader('Connection', 'close');
-    const operation = startRawOperation(request, response, requestBudget, hasBody, (afterCommit, disconnected) =>
-      new EntityFailure(afterCommit ? 'entity_outcome_unknown' : disconnected ? 'invalid_request' : 'entities_unavailable'));
+    const operation = startRawOperation(request, response, requestBudget, hasBody, (afterCommit, disconnected) => {
+      if (afterCommit) return new EntityFailure(fields ? 'field_outcome_unknown' : 'entity_outcome_unknown');
+      if (disconnected) return new EntityFailure('invalid_request');
+      return new EntityFailure(fields ? 'fields_unavailable' : 'entities_unavailable');
+    });
     operations.set(request, operation);
     return true;
   },
@@ -60,16 +66,24 @@ export function entityTarget(request: IncomingMessage): string {
   return raw.slice(ENTITIES_PATH.length + 1);
 }
 
-export async function readEntityBody(request: IncomingMessage, operation: RawRequestOperation): Promise<Record<string, unknown>> {
+export function fieldTarget(request: IncomingMessage): { entityId: string; fieldId?: string } {
+  const match = fieldsPath.exec(request.url ?? '');
+  if (!match) throw new EntityFailure('invalid_request');
+  return { entityId: match[1], fieldId: match[2] };
+}
+
+export async function readEntityBody(request: IncomingMessage, operation: RawRequestOperation,
+  policy?: { maxBytes: number; rejectNestedDuplicates: true }): Promise<Record<string, unknown>> {
   operation.check();
   const { 'content-type': type, 'content-encoding': encoding, 'content-length': length } = request.headersDistinct;
   if (type?.length !== 1 || !jsonType.test(type[0]) ||
       (encoding && (encoding.length !== 1 || encoding[0].toLowerCase() !== 'identity'))) {
     throw new EntityFailure('unsupported_media_type');
   }
-  if (length && Number(length[0]) > maxBodyBytes) throw new EntityFailure('payload_too_large');
+  const limit = policy?.maxBytes ?? maxBodyBytes;
+  if (length && Number(length[0]) > limit) throw new EntityFailure('payload_too_large');
   try {
-    const body = await readRawJson(request, maxBodyBytes, operation.signal);
+    const body = await readRawJson(request, limit, operation.signal, policy?.rejectNestedDuplicates);
     operation.check();
     return body;
   } catch (error) {

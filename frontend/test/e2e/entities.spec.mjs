@@ -198,7 +198,9 @@ test('entity list, pagination and CRUD support keyboard navigation and desktop r
   await field(page, 'Описание').fill('Текст\nВторая строка');
   await action(page, 'Создать').click();
   await expect(dialog(page)).toHaveAccessibleName('Запись 13а');
-  await expect(dialog(page).getByRole('listitem')).toHaveCount(6);
+  await expect(dialog(page).getByRole('tab', { name: 'Настройки' })).toHaveAttribute('aria-selected', 'true');
+  await expect(dialog(page).getByRole('tab', { name: 'Поля' })).toBeVisible();
+  await expect(dialog(page).getByRole('heading', { name: 'Системные поля' })).toHaveCount(0);
   await expect(page.getByText('11–20 из 29')).toBeAttached();
   await action(page, 'Закрыть').click();
   await expect(action(page, 'Создать сущность')).toBeFocused();

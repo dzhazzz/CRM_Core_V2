@@ -62,23 +62,7 @@ export class EntitiesService {
   private async write<T>(actor: SessionActor, operation: RawRequestOperation,
     change: (client: QueryExecutor, checkSession: () => Promise<void>) => Promise<T>): Promise<T> {
     try {
-      const result = await this.database.transaction(async client => {
-        await client.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
-        await client.query("SET LOCAL lock_timeout = '2s'");
-
-        const checkSession = async () => {
-          requireEntityPermission(this.permissions, await lockCurrentSession(client, actor));
-        };
-        await checkSession();
-        const value = await change(client, checkSession);
-        await checkSession();
-        return value;
-      }, {
-        signal: operation.signal, interruptOnAbort: true, checkDeadline: operation.check,
-        beforeCommit: operation.beforeCommit, reportDeadlock: true, handleTransactionTimeout: true,
-      });
-      operation.confirmCommit();
-      return result;
+      return await writeEntityTransaction(this.database, this.permissions, actor, operation, change);
     } catch (error) {
       this.fail(error, operation);
     }
@@ -105,4 +89,25 @@ export class EntitiesService {
     this.logger.warn('entity_operation_failed');
     throw new EntityFailure('entity_operation_failed');
   }
+}
+
+export async function writeEntityTransaction<T>(database: DatabaseService, permissions: PermissionEngine,
+  actor: SessionActor, operation: RawRequestOperation,
+  change: (client: QueryExecutor, checkSession: () => Promise<void>) => Promise<T>): Promise<T> {
+  const result = await database.transaction(async client => {
+    await client.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+    await client.query("SET LOCAL lock_timeout = '2s'");
+    const checkSession = async () => {
+      requireEntityPermission(permissions, await lockCurrentSession(client, actor));
+    };
+    await checkSession();
+    const value = await change(client, checkSession);
+    await checkSession();
+    return value;
+  }, {
+    signal: operation.signal, interruptOnAbort: true, checkDeadline: operation.check,
+    beforeCommit: operation.beforeCommit, reportDeadlock: true, handleTransactionTimeout: true,
+  });
+  operation.confirmCommit();
+  return result;
 }

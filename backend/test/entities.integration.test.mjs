@@ -17,7 +17,7 @@ import { entitiesRawRoute, ENTITIES_PATH } from '../../dist/backend/entities/ent
 import { EntitiesModule } from '../../dist/backend/entities/entities.module.js';
 import { registerHttpBodyParsers } from '../../dist/backend/initial-setup/initial-setup-http.js';
 
-// Requires an empty disposable crm_entities_* database, migrated to schema 8.
+// Requires an empty disposable crm_entities_* database, migrated to schema 9.
 // Connect as crm_app over loopback and provide the fixture administrator password file.
 const enabled = process.env.CRM_TEST_ENTITIES === '1';
 
@@ -63,7 +63,7 @@ async function until(check, label, timeout = 3_000) {
   assert.fail('Timed out waiting for '+label);
 }
 
-test('ENTITY-01 Backend on isolated PostgreSQL 17.12 schema 8', { skip: !enabled, timeout: 55_000 }, async t => {
+test('ENTITY-01 and FIELD-01 Backend on isolated PostgreSQL 17.12 schema 9', { skip: !enabled, timeout: 90_000 }, async t => {
   const { database, publicOrigin } = loadConfiguration();
   assert.equal(database.host, '127.0.0.1');
   assert.equal(database.user, 'crm_app');
@@ -80,7 +80,7 @@ test('ENTITY-01 Backend on isolated PostgreSQL 17.12 schema 8', { skip: !enabled
   const admin = await connectAdmin();
   t.after(() => admin.end());
   assert.deepEqual((await admin.query("SELECT current_setting('server_version_num') AS version")).rows,[{version:'170012'}]);
-  assert.deepEqual((await admin.query('SELECT version FROM crm.schema_version')).rows,[{version:8}]);
+  assert.deepEqual((await admin.query('SELECT version FROM crm.schema_version')).rows,[{version:9}]);
   assert.deepEqual((await admin.query(
     'SELECT NOT EXISTS(SELECT 1 FROM crm.entities) AND NOT EXISTS(SELECT 1 FROM crm.users) AS fresh',
   )).rows,[{fresh:true}]);
@@ -91,6 +91,18 @@ test('ENTITY-01 Backend on isolated PostgreSQL 17.12 schema 8', { skip: !enabled
   const app = await NestFactory.create(FixtureModule, { bodyParser: false, logger: false, abortOnError: false });
   t.after(() => app.close());
   registerHttpBodyParsers(app, [entitiesRawRoute]);
+  await t.test('startup rejects schema 8 and 10 and accepts precisely 9', async () => {
+    const databaseService=app.get(DatabaseService);
+    const { rows:[view] }=await admin.query("SELECT pg_get_viewdef('crm.schema_version'::regclass) AS sql");
+    try {
+      for (const version of [8,10]) {
+        await admin.query('CREATE OR REPLACE VIEW crm.schema_version AS SELECT '+version+' AS version');
+        await assert.rejects(databaseService.verifyStartup(),{reason:'startup_schema_incompatible'});
+      }
+    } finally {
+      await admin.query('CREATE OR REPLACE VIEW crm.schema_version AS '+view.sql);
+    }
+  });
   await app.get(DatabaseService).verifyStartup();
   await app.listen(0,'127.0.0.1');
   const endpoint = new URL(await app.getUrl());
@@ -103,7 +115,7 @@ test('ENTITY-01 Backend on isolated PostgreSQL 17.12 schema 8', { skip: !enabled
     });
     const text = await response.text();
     assert.equal(response.headers.get('cache-control'),'no-store');
-    return { status:response.status, headers:response.headers, value:text ? JSON.parse(text) : undefined };
+    return { status:response.status, headers:response.headers, value:text ? JSON.parse(text) : undefined, bytes:Buffer.byteLength(text) };
   };
   const expectError = async (input,status,code) => {
     const result = await request(input);
@@ -284,6 +296,256 @@ test('ENTITY-01 Backend on isolated PostgreSQL 17.12 schema 8', { skip: !enabled
     assert.equal((await request({path:ENTITIES_PATH+'?code=uncertain_fixture'})).value.total,1);
   });
 
+  const fieldPath = (entityId, fieldId) => path(entityId)+'/fields'+(fieldId ? '/'+fieldId : '');
+  const createField = (entityId, name, code, settings = {}) =>
+    request({method:'POST',path:fieldPath(entityId),body:{name,code,type:'string',...settings}});
+  const patchField = (entityId, fieldId, body) => request({method:'PATCH',path:fieldPath(entityId,fieldId),body});
+
+  await t.test('FIELD-01 protected routes, transport and strict JSON', async () => {
+    const collection=fieldPath(id), detail=fieldPath(id,randomUUID());
+    await expectError({path:collection,actor:null},401,'session_required');
+    await expectError({path:detail,actor:ordinary},403,'permission_denied');
+    for (const [url,allow] of [[collection,'GET, POST'],[detail,'GET, PATCH, DELETE']]) {
+      const result=await request({method:'PUT',path:url});
+      assert.deepEqual([result.status,result.headers.get('allow'),result.value.error.code],[405,allow,'method_not_allowed']);
+      for (const invalid of [url+'/',url+'?page=1',url.replace('/fields','/%66ields'),url.toUpperCase()]) {
+        await expectError({path:invalid},400,'invalid_request');
+      }
+    }
+    for (const [actor,headers,status,code] of [
+      [null,{},401,'session_required'],[ordinary,{},403,'permission_denied'],
+      [owner,{'X-CRM-CSRF':'bad'},403,'csrf_invalid'],
+      [owner,{Origin:'https://other.invalid'},403,'request_rejected'],
+      [owner,{'Sec-Fetch-Site':'cross-site'},403,'request_rejected'],
+      [owner,{'Content-Length':'131073'},413,'payload_too_large'],
+    ]) {
+      const pending=unfinished(actor,'POST',collection,headers);
+      try { assert.deepEqual(await pending.finished,{status,value:{error:{code}}}); }
+      finally { pending.client.destroy(); }
+    }
+    const timeout=unfinished(owner,'PATCH',detail);
+    try { assert.deepEqual(await timeout.finished,{status:408,value:{error:{code:'request_timeout'}}}); }
+    finally { timeout.client.destroy(); }
+    for (const [raw,status,code] of [
+      ['{"type":"string","type":"string"}',400,'duplicate_field'],
+      ['{"defaultValue":{"x":1,"\\u0078":2}}',400,'duplicate_field'],
+      [Buffer.from([0xc3,0x28]),400,'invalid_json'],
+      ['[]',400,'invalid_request'],
+      [' '.repeat(131_073),413,'payload_too_large'],
+    ]) await expectError({method:'POST',path:collection,raw},status,code);
+    const stream=async function* () { yield Buffer.alloc(65536,32); yield Buffer.alloc(65537,32); };
+    const response=await fetch(new URL(collection,endpoint),{
+      method:'POST',headers:{...headersFor(owner),'Content-Type':'application/json'},
+      body:stream(),duplex:'half',signal:AbortSignal.timeout(8000),
+    });
+    assert.deepEqual([response.status,await response.json()],[413,{error:{code:'payload_too_large'}}]);
+    await expectError({method:'POST',path:collection,body:{name:'A'},extraHeaders:{'Content-Encoding':'gzip'}},415,'unsupported_media_type');
+    await expectError({method:'DELETE',path:detail,body:{}},400,'invalid_request');
+    const json=JSON.stringify({name:'At body boundary',code:'body_boundary',type:'string'});
+    assert.equal((await request({method:'POST',path:collection,raw:json.padEnd(131_072)})).status,201);
+  });
+
+  await t.test('FIELD-01 DTOs, belongs to parent, normalized no-op and ENTITY-01 compatibility', async () => {
+    const left=(await create('Fields A','fields_a')).value, right=(await create('Fields B','fields_b')).value;
+    const collection=fieldPath(left.id);
+    const keys=(await admin.query('SELECT system_key,name_key FROM crm.entity_system_fields WHERE entity_id=$1',[left.id])).rows;
+    assert.deepEqual(Object.fromEntries(keys.map(row=>[row.system_key,row.name_key])),{
+      id:'id',created_at:'дата создания',updated_at:'дата изменения',
+      created_by:'кем создана',updated_by:'кем изменена',assignees:'ответственный',
+    });
+    const system=left.systemFields.map(({key,...field})=>({ ...field, code:key, isRequired:true }));
+    assert.deepEqual((await request({path:collection})).value,{systemFields:system,customFields:[]});
+    for (const field of system) {
+      const detail=fieldPath(left.id,field.id);
+      assert.deepEqual((await request({path:detail})).value,{...field,isSystem:true});
+      await expectError({method:'DELETE',path:detail},409,'system_field_delete_forbidden');
+      await expectError({method:'PATCH',path:detail,body:{isRequired:false}},422,'validation_failed');
+      const renamed=await patchField(left.id,field.id,{name:'Renamed '+field.code});
+      assert.deepEqual(renamed.value,{...field,name:'Renamed '+field.code,isSystem:true});
+    }
+    assert.deepEqual((await request({path:path(left.id)})).value.systemFields.map(({key,name})=>[key,name]),
+      system.map(field=>[field.code,'Renamed '+field.code]));
+    const result=await createField(left.id,'  Équipe ','choice');
+    assert.equal(result.status,201);
+    const detail=fieldPath(left.id,result.value.id);
+    assert.equal(result.headers.get('location'),detail);
+    assert.deepEqual(result.value,{id:result.value.id,name:'Équipe',code:'choice',type:'string',
+      isRequired:false,isSystem:false,defaultValue:null,isMultiline:false});
+    assert.deepEqual((await request({path:detail})).value,result.value);
+    await expectError({path:fieldPath(right.id,result.value.id)},404,'field_not_found');
+    await expectError({path:fieldPath(randomUUID(),result.value.id)},404,'entity_not_found');
+    await expectError({method:'PATCH',path:detail,body:{}},400,'invalid_request');
+    await expectError({method:'PATCH',path:detail,body:{type:'string'}},422,'validation_failed');
+    await expectError({method:'PATCH',path:detail,body:{extra:1}},400,'invalid_request');
+    const xmin=async()=> (await admin.query('SELECT xmin::text FROM crm.entity_custom_fields WHERE id=$1',[result.value.id])).rows[0].xmin;
+    const before=await xmin();
+    assert.deepEqual((await patchField(left.id,result.value.id,{name:' E\u0301quipe ',defaultValue:'\u00a0'})).value,result.value);
+    assert.equal(await xmin(),before);
+    assert.equal((await patchField(left.id,result.value.id,{name:'ÉQUIPE'})).value.name,'ÉQUIPE');
+    assert.notEqual(await xmin(),before);
+    assert.equal((await patchField(left.id,result.value.id,{isMultiline:true,defaultValue:' A\r\nB\u2028C '})).value.defaultValue,'A\nB\nC');
+    await expectError({method:'PATCH',path:detail,body:{isMultiline:false}},422,'validation_failed');
+    const updated=await patchField(left.id,result.value.id,{isMultiline:false,defaultValue:null});
+    assert.deepEqual([updated.value.isMultiline,updated.value.defaultValue],[false,null]);
+    const second=await createField(left.id,'Second','later',{isRequired:true});
+    assert.equal(second.status,201);
+    assert.deepEqual((await request({path:collection})).value.customFields,[
+      {id:result.value.id,name:'ÉQUIPE',code:'choice',type:'string',isRequired:false},
+      {id:second.value.id,name:'Second',code:'later',type:'string',isRequired:true},
+    ]);
+    assert.equal((await request({method:'DELETE',path:detail})).status,204);
+    await expectError({path:detail},404,'field_not_found');
+    const reused=await createField(left.id,'Choice reused','choice');
+    assert.equal(reused.status,201);
+    assert.notEqual(reused.value.id,result.value.id);
+    assert.equal((await remove(left.id)).status,204);
+    assert.equal((await admin.query('SELECT id FROM crm.entity_custom_fields WHERE entity_id=$1',[left.id])).rowCount,0);
+  });
+
+  await t.test('FIELD-01 concurrent uniqueness, latest state and uncertain COMMIT', async () => {
+    const entity=(await create('Fields concurrent','fields_concurrent')).value;
+    const entityId=entity.id, system=entity.systemFields[0].id;
+    const results=await Promise.all([
+      patchField(entityId,system,{name:'Straße'}),createField(entityId,'STRASSE','street'),
+    ]);
+    assert.equal(results.filter(x=>x.status===409).length,1);
+    assert.deepEqual(results.find(x=>x.status===409).value,{error:{code:'field_name_conflict'}});
+    const duplicate=await Promise.all([createField(entityId,'Café','sample'),createField(entityId,'Different','sample')]);
+    assert.deepEqual(duplicate.map(x=>x.status).sort(),[201,409]);
+    assert.equal(duplicate.find(x=>x.status===409).value.error.code,'field_code_conflict');
+    const field=duplicate.find(x=>x.status===201).value;
+    assert.deepEqual((await Promise.all([
+      patchField(entityId,field.id,{name:'New label'}),patchField(entityId,field.id,{defaultValue:'Saved'}),
+    ])).map(x=>x.status),[200,200]);
+    const after=(await request({path:fieldPath(entityId,field.id)})).value;
+    assert.deepEqual([after.name,after.defaultValue],['New label','Saved']);
+    const original=pg.Client.prototype.query;
+    let commits=0;
+    pg.Client.prototype.query=function (sql,...args) {
+      const result=original.call(this,sql,...args);
+      if (sql!=='COMMIT' || this.user!=='crm_app') return result;
+      commits++;
+      return result.then(()=>{throw Object.assign(new Error('Synthetic lost confirmation'),{code:'ECONNRESET'});});
+    };
+    try {
+      const lost=await patchField(entityId,field.id,{name:'Committed field'});
+      assert.deepEqual([lost.status,lost.value],[503,{error:{code:'field_outcome_unknown'}}]);
+      assert.equal(commits,1);
+    } finally { pg.Client.prototype.query=original; }
+    assert.equal((await request({path:fieldPath(entityId,field.id)})).value.name,'Committed field');
+    const race=await Promise.all([createField(entityId,'Before removal','race'),remove(entityId)]);
+    assert.ok([201,404].includes(race[0].status));
+    assert.equal(race[1].status,204);
+    assert.equal((await admin.query('SELECT id FROM crm.entity_custom_fields WHERE entity_id=$1',[entityId])).rowCount,0);
+  });
+
+  await t.test('FIELD-01 full list at 4 MiB and exact rollback for each overflowing mutation', async () => {
+    const entity=(await create('Fields size','fields_size')).value;
+    const entityId=entity.id, collection=fieldPath(entityId);
+    const anchor=(await createField(entityId,'Anchor','anchor',{isRequired:true})).value;
+    const limit=4_194_304;
+    const initial=await request({path:collection});
+    const summarySize=(code,name)=>1+Buffer.byteLength(JSON.stringify({
+      id:'0'.repeat(36),name,code,type:'string',isRequired:true,
+    }));
+    const block='𐐀'.repeat(120);
+    const regularSize=summarySize('list_0000000',block+'0000000');
+    const padding=summarySize('tune_a','Tune A')+summarySize('tune_b','Tune B');
+    const count=Math.floor((limit-initial.bytes-padding)/regularSize);
+    const remainder=limit-initial.bytes-padding-count*regularSize;
+    const extension=bytes=>'𐐀'.repeat(Math.floor(bytes/4))+'Q'.repeat(bytes%4);
+    const tail=Math.min(300,remainder);
+    await admin.query(`
+      INSERT INTO crm.entity_custom_fields(id,entity_id,code,name,name_key,type,is_required)
+      SELECT gen_random_uuid(),$1,'list_'||lpad(i::text,7,'0'),$2||lpad(i::text,7,'0'),
+             $3||lpad(i::text,7,'0'),'string',true
+      FROM generate_series(1,$4::int) i`,[entityId,block,block.toLowerCase(),count]);
+    assert.equal((await createField(entityId,'Tune A'+extension(tail),'tune_a',{isRequired:true})).status,201);
+    assert.equal((await createField(entityId,'Tune B'+extension(remainder-tail),'tune_b',{isRequired:true})).status,201);
+    const boundary=await request({path:collection});
+    assert.deepEqual([boundary.status,boundary.bytes,boundary.value.customFields.length],[200,limit,count+3]);
+    for (const [fieldId,body] of [
+      [anchor.id,{name:'Anchor!'}],[anchor.id,{isRequired:false}],[entity.systemFields[0].id,{name:'ID!'}],
+    ]) await expectError({method:'PATCH',path:fieldPath(entityId,fieldId),body},409,'field_list_limit_exceeded');
+    await expectError({method:'POST',path:collection,body:{name:'Over',code:'over',type:'string'}},409,'field_list_limit_exceeded');
+    assert.deepEqual((await request({path:collection})).value,boundary.value);
+    assert.equal((await patchField(entityId,anchor.id,{defaultValue:'Outside the list'})).status,200);
+    assert.equal((await patchField(entityId,anchor.id,{name:'Ancho'})).status,200);
+    const races=await Promise.all([
+      patchField(entityId,anchor.id,{isRequired:false}),patchField(entityId,entity.systemFields[0].id,{name:'ID!'}),
+    ]);
+    assert.deepEqual(races.map(x=>x.status).sort(),[200,409]);
+    assert.equal((await request({path:collection})).bytes,limit);
+    await admin.query("UPDATE crm.entity_custom_fields SET name=name||'!' WHERE entity_id=$1 AND id=$2",[entityId,anchor.id]);
+    await expectError({path:collection},409,'field_list_limit_exceeded');
+    assert.equal((await remove(entityId)).status,204);
+  });
+
+  await t.test('FIELD-01 parent lock does not block reads, but times out writes and checks expiry after waiting', async () => {
+    const entity=(await create('Fields locks','fields_locks')).value;
+    const entityId=entity.id;
+    const blocker=await connectAdmin();
+    let pending;
+    try {
+      await blocker.query('BEGIN');
+      await blocker.query('SELECT id FROM crm.entities WHERE id=$1 FOR UPDATE',[entityId]);
+      assert.equal((await request({path:fieldPath(entityId)})).status,200);
+      await expectError({method:'POST',path:fieldPath(entityId),body:{name:'Locked',code:'locked',type:'string'}},503,'fields_unavailable');
+      await admin.query("UPDATE crm.auth_sessions SET expires_at=clock_timestamp()+interval '1 second' WHERE user_id=$1",[owner.id]);
+      pending=createField(entityId,'Expired','expired');
+      await waitForLock(blocker,'%SELECT name, name_key%FOR UPDATE%');
+      await until(async ()=>(await admin.query(
+        'SELECT expires_at<=clock_timestamp() AS elapsed FROM crm.auth_sessions WHERE user_id=$1',[owner.id],
+      )).rows[0].elapsed,'session expiry at the database');
+      await blocker.query('COMMIT');
+      const expired=await pending;
+      assert.deepEqual([expired.status,expired.value],[401,{error:{code:'session_required'}}]);
+      assert.equal((await admin.query('SELECT id FROM crm.entity_custom_fields WHERE entity_id=$1',[entityId])).rowCount,0);
+    } finally {
+      await blocker.query('ROLLBACK');
+      await blocker.end();
+      await pending?.catch(()=>{});
+      await admin.query("UPDATE crm.auth_sessions SET expires_at=clock_timestamp()+interval '1 hour' WHERE user_id=$1",[owner.id]);
+    }
+  });
+
+  await t.test('FIELD-01 overall deadline cancels a held BEGIN and abandons its lease', async () => {
+    const original=pg.Client.prototype.query;
+    let release, reached, suspendedClient;
+    const statements=[];
+    const held=new Promise(resolve=>{ release=resolve; });
+    const started=new Promise(resolve=>{ reached=resolve; });
+    pg.Client.prototype.query=function (sql,...args) {
+      const result=original.call(this,sql,...args);
+      if (this.user!=='crm_app') return result;
+      if (sql==='BEGIN' && !suspendedClient) {
+        suspendedClient=this;
+        return result.then(async value=>{ reached(); await held; return value; });
+      }
+      if (this===suspendedClient) statements.push(sql);
+      return result;
+    };
+    const time=performance.now();
+    const pending=createField(id,'Deadline','release_deadline');
+    try {
+      await Promise.race([started,pending.then(result=>assert.fail(JSON.stringify(result.value)))]);
+      const result=await pending;
+      assert.deepEqual([result.status,result.value],[503,{error:{code:'fields_unavailable'}}]);
+      assert.ok(performance.now()-time>=14_850 && performance.now()-time<16_500);
+      await until(async ()=>(await admin.query(
+        'SELECT NOT EXISTS(SELECT FROM pg_stat_activity WHERE pid=$1) AS released',[suspendedClient.processID],
+      )).rows[0].released,'discarded connection');
+      release();
+      await new Promise(resolve=>setImmediate(resolve));
+      assert.deepEqual(statements,[]);
+      assert.equal((await admin.query('SELECT id FROM crm.entity_custom_fields WHERE entity_id=$1 AND code=$2',[id,'release_deadline'])).rowCount,0);
+    } finally {
+      release();
+      pg.Client.prototype.query=original;
+      await pending.catch(()=>{});
+    }
+  });
+
   await t.test('session expiry during an entity row lock prevents the update', async () => {
     const blocker=await connectAdmin();
     let pending;
@@ -308,23 +570,32 @@ test('ENTITY-01 Backend on isolated PostgreSQL 17.12 schema 8', { skip: !enabled
     }
   });
 
-  await t.test('revocation while mutation waits for the session prevents the write', async () => {
+  await t.test('revocation while mutations wait for the session prevents both writes', async () => {
     const blocker=await connectAdmin();
-    let pending;
+    let pending, fieldPending;
     try {
       await blocker.query('BEGIN');
       await blocker.query('SELECT user_id FROM crm.auth_sessions WHERE user_id=$1 FOR UPDATE',[owner.id]);
       pending=create('Revoked fixture','revoked_fixture');
-      await waitForLock(blocker,'%SELECT user_id FROM crm.auth_sessions%FOR SHARE%');
+      fieldPending=createField(id,'Revoked field','revoked_field');
+      const pid=(await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+      await until(async ()=>(await admin.query(
+        "SELECT count(*)::int AS blocked FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE '%SELECT user_id FROM crm.auth_sessions%FOR SHARE%' AND datname=current_database() AND ($1=ANY(pg_blocking_pids(pid)) OR cardinality(pg_blocking_pids(pid))>0)",
+        [pid],
+      )).rows[0].blocked===2,'both mutations waiting for the fixture session lock');
       await blocker.query('DELETE FROM crm.auth_sessions WHERE user_id=$1',[owner.id]);
       await blocker.query('COMMIT');
       const result=await pending;
       assert.deepEqual([result.status,result.value],[401,{error:{code:'session_required'}}]);
+      const field=await fieldPending;
+      assert.deepEqual([field.status,field.value],[401,{error:{code:'session_required'}}]);
       assert.deepEqual((await admin.query('SELECT id FROM crm.entities WHERE code=$1',['revoked_fixture'])).rows,[]);
+      assert.deepEqual((await admin.query('SELECT id FROM crm.entity_custom_fields WHERE entity_id=$1 AND code=$2',[id,'revoked_field'])).rows,[]);
     } finally {
       await blocker.query('ROLLBACK');
       await blocker.end();
       await pending?.catch(()=>{});
+      await fieldPending?.catch(()=>{});
     }
   });
 });

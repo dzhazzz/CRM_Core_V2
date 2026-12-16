@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { Button } from '../../ui/Button';
 import { FormField } from '../../ui/FormField';
 import { Notice } from '../../ui/Notice';
@@ -9,11 +9,13 @@ import { createEntity, deleteEntity, getEntitiesPage, getEntity, updateEntity } 
 import type { EntityDetail, EntityResult } from './entities-api';
 import { changedEntityFields, normalizeEntityDescription, suggestEntityCode, validateEntityDraft } from './entities-model';
 import type { EntityDraft, EntityField, FieldErrors } from './entities-model';
+import { FieldsPanel } from './FieldsPanel';
 
 export type EntityTarget = { kind: 'create' } | { kind: 'detail'; id: string };
 type Screen = 'create' | 'loading' | 'read-error' | 'view' | 'edit' | 'delete' | 'discard';
 type Mutation = 'create' | 'update' | 'delete';
 type Message = { text: string; tone?: 'error' | 'info' };
+type Tab = 'settings' | 'fields';
 
 const empty = { name: '', code: '', description: '' };
 const fieldLabels = { name: 'Название', code: 'Системный код', description: 'Описание' };
@@ -66,7 +68,9 @@ export function EntityPopup({ target, workspace, runProtected, close, changed, a
   const [busy, setBusy] = useState(false);
   const [unknown, setUnknown] = useState<Mutation>();
   const [verified, setVerified] = useState<EntityDetail>();
-  const [discard, setDiscard] = useState<{ from: 'create' | 'edit'; to: 'close' | 'view' }>();
+  const [discard, setDiscard] = useState<{ from: 'create' | 'edit'; to: 'close' | 'view' | 'fields' }>();
+  const [tab, setTab] = useState<Tab>('settings');
+  const [fieldQuery, setFieldQuery] = useState('');
   const operation = useRef<AbortController>(null);
   const formId = useId();
   const fieldId = (field: EntityField) => formId + '-' + field;
@@ -75,7 +79,7 @@ export function EntityPopup({ target, workspace, runProtected, close, changed, a
   const draftTouched = draft.name !== '' || draft.code !== '' || draft.description !== '';
   const csrf = workspace.session.csrfToken;
 
-  useEffect(() => () => {
+  useLayoutEffect(() => () => {
     operation.current?.abort();
     operation.current = null;
   }, []);
@@ -146,6 +150,27 @@ export function EntityPopup({ target, workspace, runProtected, close, changed, a
     });
   }
 
+  function selectTab(destination: Tab) {
+    if (busy || operation.current || !detail || tab === destination) return;
+    protectedAction(() => {
+      if (screen === 'edit' && dirty) {
+        setDiscard({ from: 'edit', to: 'fields' });
+        setScreen('discard');
+        return;
+      }
+      if (screen === 'edit') setScreen('view');
+      setTab(destination);
+    });
+  }
+
+  function navigateTabs(event: KeyboardEvent<HTMLButtonElement>, current: Tab) {
+    if (busy || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const destination = event.key === 'Home' ? 'settings' : event.key === 'End' ? 'fields' :
+      current === 'settings' ? 'fields' : 'settings';
+    document.getElementById(formId + '-tab-' + destination)?.focus();
+  }
+
   function change(field: EntityField, value: string) {
     setFields(previous => ({ ...previous, [field]: undefined,
       ...(creating && field === 'name' ? { code: undefined } : {}) }));
@@ -210,6 +235,7 @@ export function EntityPopup({ target, workspace, runProtected, close, changed, a
       if (!result.ok) return mutationError(mutation, result);
       setDetail(result.value);
       setVerified(undefined);
+      setTab('settings');
       setScreen('view');
       changed(creating ? 'Сущность создана.' : 'Изменения сохранены.');
     }, () => showUnknown(mutation));
@@ -275,12 +301,14 @@ export function EntityPopup({ target, workspace, runProtected, close, changed, a
 
   function discardDraft() {
     if (unknown) changed();
-    if (discard?.to === 'view') {
+    if (discard?.to === 'view' || discard?.to === 'fields') {
       protectedAction(() => {
+        setDraft(detail ? draftFrom(detail) : empty);
         setFields({});
         setMessage(undefined);
         setVerified(undefined);
         setUnknown(undefined);
+        if (discard.to === 'fields') setTab('fields');
         setScreen('view');
       });
     } else close();
@@ -341,10 +369,6 @@ export function EntityPopup({ target, workspace, runProtected, close, changed, a
         <dt>Системный код</dt><dd><code>{detail.code}</code></dd>
         <dt>Описание</dt><dd className="entity-description">{detail.description ?? '—'}</dd>
       </dl>
-      <h3>Системные поля</h3>
-      <ul className="entity-system-fields">{detail.systemFields.map(field => <li key={field.id}>
-        <span>{field.name}</span><code>{field.key}</code>
-      </li>)}</ul>
     </>;
     actions = <>
       <Button disabled={busy} onClick={() => protectedAction(() => { setMessage(undefined); setScreen('delete'); })}>Удалить</Button>
@@ -357,6 +381,36 @@ export function EntityPopup({ target, workspace, runProtected, close, changed, a
     actions = screen === 'read-error' && target.kind === 'detail' && message?.text !== messages.entity_not_found
       ? <Button variant="primary" disabled={busy} onClick={() => readDetail(target.id)}>Повторить</Button>
       : <Button onClick={close}>Закрыть</Button>;
+  }
+
+  if (detail && (screen === 'view' || screen === 'edit')) {
+    const showFields = tab === 'fields';
+    if (showFields) {
+      content = <FieldsPanel key={detail.id} entityId={detail.id} query={fieldQuery} setQuery={setFieldQuery}
+        workspace={workspace} runProtected={runProtected} accessLost={accessLost} entityMissing={() => {
+          changed('Сущность и поле с этими идентификаторами сейчас не найдены.');
+          close();
+        }} />;
+      actions = <Button disabled={busy} onClick={() => requestClose()}>Закрыть</Button>;
+    }
+    content = <>
+      <div className="entity-tabs" role="tablist" aria-label="Карточка сущности">
+        {(['settings', 'fields'] as const).map(item =>
+          <button key={item} type="button" role="tab" id={formId + '-tab-' + item}
+            aria-selected={tab === item} aria-controls={formId + '-panel-' + item}
+            tabIndex={tab === item ? 0 : -1} disabled={busy}
+            data-dialog-initial-focus={showFields && item === 'fields' ? true : undefined}
+            onClick={() => selectTab(item)} onKeyDown={event => navigateTabs(event, item)}>
+            {item === 'settings' ? 'Настройки' : 'Поля'}
+          </button>)}
+      </div>
+      {(['settings', 'fields'] as const).map(item =>
+        <div key={item} role="tabpanel" id={formId + '-panel-' + item}
+          aria-labelledby={formId + '-tab-' + item} hidden={tab !== item}
+          tabIndex={tab === item && screen === 'view' ? 0 : undefined}>
+          {tab === item ? content : null}
+        </div>)}
+    </>;
   }
 
   return <UserDialog key={screen} title={title} className="entity-dialog" small={screen === 'delete' || screen === 'discard'}

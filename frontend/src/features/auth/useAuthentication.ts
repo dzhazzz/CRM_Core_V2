@@ -8,7 +8,7 @@ import { changeSession, readSessionGeneration, SessionCoordinationError } from '
 type Check = 'installation' | 'session' | 'expired' | 'login' | 'logout';
 export type LoginFeedback = { code: AuthError | 'login_unconfirmed' | 'logout_unconfirmed'; retryAt?: number };
 export type WorkspaceSession = { session: Session; generation: string; revision: number; controller: AbortController };
-export type ProtectedResult<T> = { value: T } | { sessionRequired: true };
+export type ProtectedResult<T> = { value: T } | { sessionRequired: true } | { localValue: T };
 export type RunProtected = <T>(workspace: WorkspaceSession, signal: AbortSignal,
   exchange: (signal: AbortSignal) => Promise<ProtectedResult<T>>, publish: (value: T) => void,
   onRecoveredVerificationError?: () => void) => Promise<void>;
@@ -123,7 +123,12 @@ export function useAuthentication() {
       await readSessionGeneration(controller.signal, async generation => {
         const sameGeneration = workspace.generation === generation;
         const result = sameGeneration ? await exchange(controller.signal) : undefined;
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || currentWorkspace.current !== workspace) return;
+        // Local projections only reuse data already accepted in this Workspace generation.
+        if (result && 'localValue' in result) {
+          flushSync(() => publish(result.localValue));
+          return;
+        }
         let verified = result && 'sessionRequired' in result
           ? { ok: false, code: 'session_required' } as const
           : await getSession(controller.signal);

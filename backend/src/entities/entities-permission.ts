@@ -1,5 +1,7 @@
 import { activeSession, authorizationContext } from '../auth/auth.guard.js';
 import type { AuthenticatedRequest } from '../auth/auth.guard.js';
+import { checkAuthOrigin, checkCsrf, sessionDigest, sessionSecret } from '../auth/auth-http.js';
+import type { SessionActor } from '../auth/session-write-check.js';
 import type { PermissionEngine } from '../permissions/permission-engine.js';
 import { EntityFailure } from './entities-errors.js';
 
@@ -21,4 +23,17 @@ export function requireEntityRequest(permissions: PermissionEngine, request: Aut
   }
   requireEntityPermission(permissions, authorization.role);
   return userId;
+}
+
+export function entityMutationActor(permissions: PermissionEngine, request: AuthenticatedRequest,
+  origin: string): SessionActor {
+  const userId = requireEntityRequest(permissions, request);
+  checkAuthOrigin(request, origin);
+  const secret = sessionSecret(request);
+  try {
+    checkCsrf(request, secret);
+    return { userId, digest: sessionDigest(secret) };
+  } finally {
+    secret.fill(0);
+  }
 }

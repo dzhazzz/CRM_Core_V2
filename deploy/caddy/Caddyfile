@@ -29,5 +29,17 @@
 	}
 	header @userAvatarPutH1 Connection close
 
+	@fieldCreateH1 {
+		method POST
+		expression `{http.request.proto} == "HTTP/1.1" && {http.request.uri}.matches("^/api/v1/entities/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/fields$")`
+	}
+	header @fieldCreateH1 Connection close
+
+	@fieldPatchH1 {
+		method PATCH
+		expression `{http.request.proto} == "HTTP/1.1" && {http.request.uri}.matches("^/api/v1/entities/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/fields/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")`
+	}
+	header @fieldPatchH1 Connection close
+
 	reverse_proxy app:3000
 }
