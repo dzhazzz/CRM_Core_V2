@@ -10,6 +10,16 @@ export type RawRequestOperation = RequestDeadline & {
   confirmCommit: () => void;
 };
 
+const closingConnections = new WeakSet<IncomingMessage['socket']>();
+
+export function stopHttpPipelining(request: IncomingMessage): void {
+  if (request.httpVersionMajor === 1) closingConnections.add(request.socket);
+}
+
+export function isClosingHttpConnection(request: IncomingMessage): boolean {
+  return closingConnections.has(request.socket);
+}
+
 export function matchesRawPath(request: IncomingMessage, candidatePath: RegExp): boolean {
   const raw = request.url?.split('?', 1)[0] ?? '';
   const path = raw.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]+/i, '');

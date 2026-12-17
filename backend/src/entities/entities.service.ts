@@ -47,6 +47,10 @@ export class EntitiesService {
       await checkSession();
       if (!current) throw new EntityFailure('entity_not_found');
       // Checks introduced with dependent objects belong here, after the entity lock.
+      const { rows: [existing] } = await client.query<{ present: boolean }>(`
+        SELECT EXISTS (SELECT 1 FROM crm.entity_records WHERE entity_id = $1 AND state IN ('live', 'deleted')) AS present`, [id]);
+      if (existing.present) throw new EntityFailure('entity_has_records');
+      await client.query("DELETE FROM crm.entity_records WHERE entity_id = $1 AND state = 'purged'", [id]);
       await deleteEntity(client, id);
     });
   }

@@ -7,6 +7,7 @@ const statuses = {
   permission_denied: 403,
   entity_not_found: 404,
   field_not_found: 404,
+  record_not_found: 404,
   method_not_allowed: 405,
   request_timeout: 408,
   entity_code_conflict: 409,
@@ -17,6 +18,10 @@ const statuses = {
   field_name_conflict: 409,
   system_field_delete_forbidden: 409,
   field_list_limit_exceeded: 409,
+  field_multiline_conflict: 409,
+  record_limit_exceeded: 409,
+  record_list_limit_exceeded: 409,
+  record_id_exhausted: 409,
   payload_too_large: 413,
   unsupported_media_type: 415,
   validation_failed: 422,
@@ -27,6 +32,8 @@ const statuses = {
   entity_outcome_unknown: 503,
   fields_unavailable: 503,
   field_outcome_unknown: 503,
+  records_unavailable: 503,
+  record_outcome_unknown: 503,
 } as const;
 
 export type FieldError = {
@@ -36,7 +43,7 @@ export type FieldError = {
 };
 
 export class EntityFailure extends HttpException {
-  constructor(readonly code: keyof typeof statuses, fields?: readonly FieldError[]) {
-    super({ error: fields ? { code, fields } : { code } }, statuses[code]);
+  constructor(readonly code: keyof typeof statuses, fields?: readonly FieldError[], status = statuses[code]) {
+    super({ error: fields ? { code, fields } : { code } }, status);
   }
 }

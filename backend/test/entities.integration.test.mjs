@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
+import { createConnection } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import { Module } from '@nestjs/common';
@@ -17,7 +18,7 @@ import { entitiesRawRoute, ENTITIES_PATH } from '../../dist/backend/entities/ent
 import { EntitiesModule } from '../../dist/backend/entities/entities.module.js';
 import { registerHttpBodyParsers } from '../../dist/backend/initial-setup/initial-setup-http.js';
 
-// Requires an empty disposable crm_entities_* database, migrated to schema 9.
+// Requires an empty disposable crm_entities_* database, migrated to schema 10.
 // Connect as crm_app over loopback and provide the fixture administrator password file.
 const enabled = process.env.CRM_TEST_ENTITIES === '1';
 
@@ -63,7 +64,7 @@ async function until(check, label, timeout = 3_000) {
   assert.fail('Timed out waiting for '+label);
 }
 
-test('ENTITY-01 and FIELD-01 Backend on isolated PostgreSQL 17.12 schema 9', { skip: !enabled, timeout: 90_000 }, async t => {
+test('ENTITY-01, FIELD-01 and DDE-01 on isolated PostgreSQL 17.12 schema 10', { skip: !enabled, timeout: 120_000 }, async t => {
   const { database, publicOrigin } = loadConfiguration();
   assert.equal(database.host, '127.0.0.1');
   assert.equal(database.user, 'crm_app');
@@ -80,7 +81,7 @@ test('ENTITY-01 and FIELD-01 Backend on isolated PostgreSQL 17.12 schema 9', { s
   const admin = await connectAdmin();
   t.after(() => admin.end());
   assert.deepEqual((await admin.query("SELECT current_setting('server_version_num') AS version")).rows,[{version:'170012'}]);
-  assert.deepEqual((await admin.query('SELECT version FROM crm.schema_version')).rows,[{version:9}]);
+  assert.deepEqual((await admin.query('SELECT version FROM crm.schema_version')).rows,[{version:10}]);
   assert.deepEqual((await admin.query(
     'SELECT NOT EXISTS(SELECT 1 FROM crm.entities) AND NOT EXISTS(SELECT 1 FROM crm.users) AS fresh',
   )).rows,[{fresh:true}]);
@@ -91,11 +92,11 @@ test('ENTITY-01 and FIELD-01 Backend on isolated PostgreSQL 17.12 schema 9', { s
   const app = await NestFactory.create(FixtureModule, { bodyParser: false, logger: false, abortOnError: false });
   t.after(() => app.close());
   registerHttpBodyParsers(app, [entitiesRawRoute]);
-  await t.test('startup rejects schema 8 and 10 and accepts precisely 9', async () => {
+  await t.test('startup rejects schema 9 and 11 and accepts precisely 10', async () => {
     const databaseService=app.get(DatabaseService);
     const { rows:[view] }=await admin.query("SELECT pg_get_viewdef('crm.schema_version'::regclass) AS sql");
     try {
-      for (const version of [8,10]) {
+      for (const version of [9,11]) {
         await admin.query('CREATE OR REPLACE VIEW crm.schema_version AS SELECT '+version+' AS version');
         await assert.rejects(databaseService.verifyStartup(),{reason:'startup_schema_incompatible'});
       }
@@ -127,6 +128,258 @@ test('ENTITY-01 and FIELD-01 Backend on isolated PostgreSQL 17.12 schema 9', { s
   const path = id => ENTITIES_PATH+'/'+id;
   const patch = (id,body) => request({method:'PATCH',path:path(id),body});
   const remove = id => request({method:'DELETE',path:path(id)});
+  await t.test('DDE live records, defaults, projection, permissions and constructor integration', async () => {
+    const {value: entity} = await create('Record fixture','dde_fixture');
+    const records = path(entity.id)+'/records';
+    const fields = path(entity.id)+'/fields';
+    const addField = async (name, code, properties) => {
+      const {status,value} = await request({method:'POST',path:fields,body:{name,code,type:'string',...properties}});
+      assert.equal(status,201);
+      return value.id;
+    };
+    const first = await addField('Title','title',{defaultValue:'Default'});
+    const second = await addField('Notes','notes',{isMultiline:true});
+    const post = (body, actor=owner) => request({method:'POST',path:records,body,actor});
+    await expectError({path:records,actor:null},401,'session_required');
+    await expectError({path:records,actor:ordinary},403,'permission_denied');
+    await expectError({method:'POST',path:records,raw:'{"fieldValues":{"same":1,"same":2}}'},400,'duplicate_field');
+    await expectError({path:records+'?page=01'},400,'validation_failed');
+    await expectError({path:records+'?fieldIds='+randomUUID()},400,'validation_failed');
+    await expectError({path:records+'/2147483648'},400,'invalid_request');
+    assert.deepEqual((await request({path:records+'?page=2147483647'})).value,
+      {items:[],page:1,pageSize:25,total:0});
+    const created = await post({fieldValues:{[second]:'  before\r\nafter  '},assignees:[ordinary.id,owner.id]});
+    assert.deepEqual([created.status,created.headers.get('location')],[201,records+'/1']);
+    const backing = records+'/1';
+    assert.deepEqual(created.value.fieldValues,{[first]:'Default',[second]:'before\nafter'});
+    assert.deepEqual(created.value.createdBy, {
+      id:owner.id,lastName:'Synthetic',firstName:'Entity',middleName:null,status:'active',hasAvatar:false,
+    });
+    const p = (body) => request({method:'PATCH',path:backing,body});
+    const noOp = await p({fieldValues:{[second]:'before\u2028after'},assignees:[owner.id,ordinary.id]});
+    assert.deepEqual([noOp.status,noOp.value],[200,created.value]);
+    const projected = await request({path:records+'?page=2147483647&pageSize=10&fieldIds='+second+','+first});
+    assert.deepEqual([projected.value.page,projected.value.pageSize,projected.value.total],[1,10,1]);
+    assert.deepEqual(Object.keys(projected.value.items[0].fieldValues),[first,second]);
+    assert.deepEqual((await request({path:records})).value.items[0].fieldValues,{});
+    await admin.query("UPDATE crm.users SET status='disabled' WHERE id=$1",[ordinary.id]);
+    try {
+      assert.equal((await p({fieldValues:{[first]:null},assignees:[ordinary.id,owner.id]})).status,200);
+      await expectError({method:'POST',path:records,body:{assignees:[ordinary.id]}},422,'validation_failed');
+      const detail = await request({path:backing});
+      assert.equal(detail.value.fieldValues[first],null);
+      assert.equal(detail.value.assignees.find(user=>user.id===ordinary.id).status,'disabled');
+    } finally {
+      await admin.query("UPDATE crm.users SET status='active' WHERE id=$1",[ordinary.id]);
+    }
+    const next = await Promise.all([post({}),post({})]);
+    assert.deepEqual(next.map(result=>result.status),[201,201]);
+    assert.deepEqual(next.map(result=>result.value.id).sort(),[2,3]);
+    await expectError({method:'DELETE',path:path(entity.id)},409,'entity_has_records');
+    const timestamps = (await admin.query('SELECT updated_at,updated_by FROM crm.entity_records WHERE entity_id=$1 AND id=1',[entity.id])).rows;
+    await admin.query(`UPDATE crm.entity_records SET state='deleted',deleted_at=clock_timestamp(),deleted_by=$2
+      WHERE entity_id=$1 AND id=1`,[entity.id,owner.id]);
+    await expectError({path:backing},404,'record_not_found');
+    await expectError({method:'PATCH',path:fields+'/'+second,body:{isMultiline:false}},409,'field_multiline_conflict');
+    assert.equal((await request({method:'DELETE',path:fields+'/'+second})).status,204);
+    assert.deepEqual((await admin.query('SELECT field_values, updated_at,updated_by FROM crm.entity_records WHERE entity_id=$1 AND id=1',[entity.id])).rows,
+      [{...timestamps[0],field_values:{}}]);
+    await admin.query("UPDATE crm.entities SET last_record_id=2147483646 WHERE id=$1",[entity.id]);
+    assert.equal((await post({})).value.id,2147483647);
+    await expectError({method:'POST',path:records,body:{}},409,'record_id_exhausted');
+    await admin.query(`UPDATE crm.entity_records SET state='purged',created_at=NULL,updated_at=NULL,created_by=NULL,
+      updated_by=NULL,deleted_at=NULL,deleted_by=NULL,field_values=NULL WHERE entity_id=$1`,[entity.id]);
+    assert.equal((await remove(entity.id)).status,204);
+    assert.equal((await admin.query('SELECT 1 FROM crm.entity_record_assignees WHERE entity_id=$1',[entity.id])).rowCount,0);
+  });
+  await t.test('DDE resource budgets and complete card after metadata and employee growth', async fixture => {
+    const limit = 4_194_304;
+    const {value: entity} = await create('Record budget fixture','dde_budget_fixture');
+    fixture.after(async () => {
+      await admin.query('DELETE FROM crm.entity_records WHERE entity_id=$1',[entity.id]);
+      await admin.query('DELETE FROM crm.entities WHERE id=$1',[entity.id]);
+    });
+    const records = path(entity.id)+'/records';
+    const values = {};
+    for (let n=0;n<104;n++) values[randomUUID()] = '😀'.repeat(10_000);
+    const last = randomUUID();
+    const metadata = [...Object.keys(values),last];
+    await admin.query(`
+      INSERT INTO crm.entity_custom_fields(id,entity_id,code,name,name_key,type)
+      SELECT id,$1,'budget_'||n,'Budget '||n,'budget '||n,'string' FROM unnest($2::uuid[]) WITH ORDINALITY AS f(id,n)`,
+    [entity.id,metadata]);
+    const bytes = object=>Buffer.byteLength(JSON.stringify(object));
+    const postBody = JSON.stringify({fieldValues:values});
+    for (const extra of [-1,0]) {
+      const {status} = await request({method:'POST',path:records,raw:postBody+' '.repeat(limit+extra-Buffer.byteLength(postBody))});
+      assert.equal(status,201);
+    }
+    const oversized = unfinished(owner,'POST',records,{'Content-Length':String(limit+1)});
+    try {
+      const {status,value} = await oversized.finished;
+      assert.deepEqual([status,value.error.code],[413,'payload_too_large']);
+    } finally {
+      oversized.client.destroy();
+    }
+    for (const [method, target, payload] of [
+      ['POST', records, {}],
+      ['PATCH', records+'/1', {fieldValues:{[last]:'Must not be saved'}}],
+    ]) {
+      const body = JSON.stringify(payload).padEnd(limit+1);
+      const reply = await new Promise((resolve,reject) => {
+        const client = httpRequest(new URL(target,endpoint),{
+          method,agent:false,headers:{...headersFor(owner),'Content-Type':'application/json','Content-Length':body.length},
+        },response=>{
+          let data='';
+          response.setEncoding('utf8');
+          response.on('data',chunk=>{data+=chunk;});
+          response.on('end',()=>resolve([response.statusCode,JSON.parse(data)]));
+          response.on('error',reject);
+        });
+        client.on('error',reject);
+        client.setTimeout(8000,()=>client.destroy(Error('Timed out waiting for 413')));
+        client.end(body);
+      });
+      assert.deepEqual(reply,[413,{error:{code:'payload_too_large'}}]);
+    }
+    const pipelined = await new Promise((resolve,reject) => {
+      const socket=createConnection({host:endpoint.hostname,port:Number(endpoint.port)});
+      const headers=Object.entries(headersFor(owner)).map(([key,value])=>key+': '+value+'\r\n').join('');
+      const postHead='POST '+records+' HTTP/1.1\r\nHost: '+endpoint.host+'\r\n'+headers+
+        'Content-Type: application/json\r\nContent-Length: ';
+      let raw='';
+      socket.setEncoding('utf8');
+      socket.on('data',data=>{raw+=data;});
+      socket.on('error',reject);
+      socket.on('close',()=>resolve(raw));
+      socket.setTimeout(8000,()=>socket.destroy(Error('Timed out waiting for close after 413')));
+      socket.on('connect',()=>{
+        socket.write(postHead+(limit+1)+'\r\n\r\n'+'{}'.padEnd(limit+1)+postHead+'2\r\n\r\n{}');
+      });
+    });
+    assert.match(pipelined,/^HTTP\/1\.1 413 /);
+    assert.equal(pipelined.match(/HTTP\/1\.1 /g).length,1);
+    const {rows:[unchanged]}=await admin.query(`
+      SELECT count(*)::int AS total, count(*) FILTER (WHERE field_values ? $2::text)::int AS changed
+      FROM crm.entity_records WHERE entity_id=$1`,[entity.id,last]);
+    assert.deepEqual(unchanged,{total:2,changed:0});
+    const record = records+'/1';
+    const setTail = length => ({fieldValues:{[last]:'😀'.repeat(Math.floor(length/4))+'a'.repeat(length%4)}});
+    const tailBytes = limit-bytes({...values,[last]:''});
+    assert.ok(tailBytes>0);
+    for (const delta of [-1,0]) {
+      const body=setTail(tailBytes+delta);
+      const result=await request({method:'PATCH',path:record,body});
+      assert.equal(result.status,200);
+      assert.equal(bytes(result.value.fieldValues),limit+delta);
+      assert.ok(result.bytes>limit);
+    }
+    await expectError({method:'PATCH',path:record,body:setTail(tailBytes+1)},409,'record_limit_exceeded');
+    const added = await request({method:'POST',path:path(entity.id)+'/fields',
+      body:{name:'Later field',code:'later_field',type:'string'}});
+    assert.equal(added.status,201);
+    const old = await request({path:record});
+    await admin.query("UPDATE crm.users SET first_name='Expanded name' WHERE id=$1",[owner.id]);
+    try {
+      const card = await request({path:record});
+      assert.equal(card.status,200);
+      assert.equal(card.value.fieldValues[added.value.id],null);
+      assert.equal(card.value.createdBy.firstName,'Expanded name');
+      assert.ok(card.bytes>old.bytes && card.bytes>limit);
+      assert.equal(bytes({...values,[last]:card.value.fieldValues[last]}),limit);
+    } finally {
+      await admin.query("UPDATE crm.users SET first_name='Entity' WHERE id=$1",[owner.id]);
+    }
+    assert.equal((await request({method:'PATCH',path:records+'/2',body:setTail(tailBytes)})).status,200);
+    await admin.query(`INSERT INTO crm.entity_records
+      (entity_id,id,state,created_at,updated_at,created_by,updated_by,field_values)
+      SELECT entity_id,new_id,state,created_at,updated_at,created_by,updated_by,field_values
+      FROM crm.entity_records CROSS JOIN generate_series(3,5) AS new_id WHERE entity_id=$1 AND id=1`,[entity.id]);
+    await admin.query(`INSERT INTO crm.entity_record_assignees
+      SELECT $1,id,$2 FROM generate_series(3,5) AS id`,[entity.id,owner.id]);
+    const query='fieldIds='+metadata.join(',');
+    await expectError({path:records+'?'+query},409,'record_list_limit_exceeded');
+    for (const size of [4095,4096,4097]) {
+      const suffix = size%2 ? '&page=11' : '&page=1';
+      let escape = (size-query.length-suffix.length)/2;
+      const expanded = 'fieldIds='+metadata.join(',').replace(/[0-9a-f]/g, char =>
+        escape-- > 0 ? '%'+char.charCodeAt(0).toString(16) : char)+suffix;
+      assert.equal(Buffer.byteLength(expanded),size);
+      await expectError({path:records+'?'+expanded},size>4096?400:409,
+        size>4096?'validation_failed':'record_list_limit_exceeded');
+    }
+    await admin.query("DELETE FROM crm.entity_records WHERE entity_id=$1 AND id=5",[entity.id]);
+    const items = [];
+    for (const id of [4,3,2,1]) {
+      const {value} = await request({path:records+'/'+id});
+      delete value.fieldValues[added.value.id];
+      items.push(value);
+    }
+    const serialized = bytes({items,page:1,pageSize:25,total:4});
+    const data = items[0].fieldValues;
+    const original = data[last];
+    // At most a few kilobytes must be removed from a 4 MiB record.
+    const excess = serialized - 16_777_216;
+    assert.ok(excess>0 && excess<Buffer.byteLength(original));
+    for (const delta of [-1,0,1]) {
+      const keep = Buffer.byteLength(original)-excess+delta;
+      const adjusted = '😀'.repeat(Math.floor(keep/4))+'a'.repeat(keep%4);
+      await admin.query(`UPDATE crm.entity_records SET field_values=jsonb_set(field_values,ARRAY[$2::text],to_jsonb($3::text))
+        WHERE entity_id=$1 AND id=4`,[entity.id,last,adjusted]);
+      if (delta===1) await expectError({path:records+'?'+query},409,'record_list_limit_exceeded');
+      else {
+        const page = await request({path:records+'?'+query});
+        assert.deepEqual([page.status,page.bytes,page.value.items.length],[200,16_777_216+delta,4]);
+      }
+    }
+    const eligible = metadata.slice(0,5).join(',');
+    const reduced = await request({path:records+'?fieldIds='+eligible+'&pageSize=10'});
+    assert.deepEqual([reduced.status,reduced.value.pageSize,reduced.value.total],[200,10,4]);
+    assert.equal(Object.keys(reduced.value.items[0].fieldValues).length,5);
+  });
+  await t.test('DDE returns every assignee with stale and refreshed PostgreSQL statistics', async fixture => {
+    const {value: entity} = await create('Record roster fixture','dde_roster_fixture');
+    const records=path(entity.id)+'/records';
+    const prefix='dde-roster-fixture-';
+    fixture.after(async () => {
+      await admin.query('DELETE FROM crm.entity_records WHERE entity_id=$1',[entity.id]);
+      await admin.query('DELETE FROM crm.entities WHERE id=$1',[entity.id]);
+      await admin.query("DELETE FROM crm.users WHERE login LIKE $1",[prefix+'%']);
+      for (const table of ['crm.users','crm.entity_records','crm.entity_record_assignees']) {
+        await admin.query('ALTER TABLE '+table+' RESET (autovacuum_enabled)');
+      }
+    });
+    for (const table of ['crm.users','crm.entity_records','crm.entity_record_assignees']) {
+      await admin.query('ALTER TABLE '+table+' SET (autovacuum_enabled=false)');
+    }
+    const created=await Promise.all([1,2].map(()=>request({method:'POST',path:records,body:{}})));
+    assert.deepEqual(created.map(result=>result.status),[201,201]);
+    await admin.query('ANALYZE crm.users; ANALYZE crm.entity_records; ANALYZE crm.entity_record_assignees');
+    const {rows: users}=await admin.query(`
+      INSERT INTO crm.users (id,login,last_name,first_name,middle_name,email,password_hash,role)
+      SELECT gen_random_uuid(),$1||n,repeat(chr(128578),100),repeat(chr(128578),100),
+        repeat(chr(128578),100),$1||n||'@example.invalid','synthetic hash','user'
+      FROM generate_series(1,16000) n
+      RETURNING id, login`,[prefix]);
+    const rosters=[users.filter(u=>Number(u.login.slice(prefix.length))<=8000),users];
+    for (const [i, roster] of rosters.entries()) {
+      await admin.query(`
+        INSERT INTO crm.entity_record_assignees (entity_id,record_id,user_id)
+        SELECT $1,$2,id FROM unnest($3::uuid[]) AS u(id)`,
+      [entity.id,i+1,roster.map(user=>user.id)]);
+    }
+    for (const refresh of [false,true]) {
+      if (refresh) await admin.query('ANALYZE crm.users; ANALYZE crm.entity_record_assignees');
+      for (const [i, roster] of rosters.entries()) {
+        const card=await request({path:records+'/'+(i+1)});
+        assert.equal(card.status,200);
+        assert.ok(card.bytes>4_194_304);
+        assert.deepEqual(card.value.assignees.map(user=>user.id),[owner.id,...roster.map(user=>user.id)].sort());
+        assert.equal(card.value.assignees.find(user=>user.id!==owner.id).firstName,'🙂'.repeat(100));
+        fixture.diagnostic(`${roster.length+1} assignees, ${refresh?'refreshed':'stale'} statistics, ${card.bytes} bytes`);
+      }
+    }
+  });
   function unfinished(actor, method, url, headers={}, body='{"name":') {
     let client;
     const finished = new Promise((resolve,reject) => {
@@ -151,6 +404,83 @@ test('ENTITY-01 and FIELD-01 Backend on isolated PostgreSQL 17.12 schema 9', { s
       'SELECT EXISTS(SELECT FROM pg_stat_activity WHERE $1::integer=ANY(pg_blocking_pids(pid)) AND query LIKE $2) AS blocked',[pid,pattern],
     )).rows[0].blocked, 'entity SQL lock');
   }
+  await t.test('DDE assignment waits for status, and uncertain COMMIT never repeats a write', async fixture => {
+    const {value: entity} = await create('Record lock fixture','dde_lock_fixture');
+    const records=path(entity.id)+'/records';
+    fixture.after(async () => {
+      await admin.query('DELETE FROM crm.entity_records WHERE entity_id=$1',[entity.id]);
+      await admin.query('DELETE FROM crm.entities WHERE id=$1',[entity.id]);
+    });
+    const post = assignees => request({method:'POST',path:records,body:assignees?{assignees}:{}});
+    const blocker=await connectAdmin();
+    let pending;
+    try {
+      await blocker.query('BEGIN');
+      await blocker.query("UPDATE crm.users SET status='disabled' WHERE id=$1",[ordinary.id]);
+      pending=post([ordinary.id]);
+      await waitForLock(blocker,'%FROM crm.users%ORDER BY id FOR SHARE%');
+      await blocker.query('COMMIT');
+      const refused=await pending;
+      assert.deepEqual([refused.status,refused.value.error.code],[422,'validation_failed']);
+    } finally {
+      await blocker.query('ROLLBACK');
+      await blocker.end();
+      await pending?.catch(()=>{});
+      await admin.query("UPDATE crm.users SET status='active' WHERE id=$1",[ordinary.id]);
+    }
+    const original=pg.Client.prototype.query;
+    for (const committed of [false,true]) {
+      let attempts=0;
+      pg.Client.prototype.query=function(sql,...args){
+        if (this.user==='crm_app' && sql==='COMMIT') {
+          attempts++;
+          return original.call(this,committed?'COMMIT':'ROLLBACK',...args).then(()=>{
+            const error=new Error('Synthetic loss of COMMIT confirmation');
+            error.code='08006';
+            throw error;
+          });
+        }
+        return original.call(this,sql,...args);
+      };
+      try {
+        await expectError({method:'POST',path:records,body:{}},503,'record_outcome_unknown');
+      } finally {
+        pg.Client.prototype.query=original;
+      }
+      assert.equal(attempts,1);
+      const page=await request({path:records});
+      assert.equal(page.value.total,Number(committed));
+      const {rows:[row]}=await admin.query('SELECT last_record_id FROM crm.entities WHERE id=$1',[entity.id]);
+      assert.equal(row.last_record_id,Number(committed));
+    }
+    for (let n=0;n<9;n++) assert.equal((await post()).status,201);
+    const firstBatch=Promise.withResolvers();
+    const nextBatch=Promise.withResolvers();
+    let captured=false;
+    pg.Client.prototype.query=function(sql,...args){
+      const result=original.call(this,sql,...args);
+      if (this.user!=='crm_app' || sql!=='FETCH FORWARD 16 FROM dde_result' || captured) return result;
+      captured=true;
+      return result.then(async batch=>{
+        firstBatch.resolve();
+        await nextBatch.promise;
+        return batch;
+      });
+    };
+    const frozen=request({path:records});
+    try {
+      await Promise.race([firstBatch.promise,frozen.then(()=>assert.fail('Page finished before the first fetch was paused'))]);
+      assert.equal((await post()).status,201);
+    } finally {
+      pg.Client.prototype.query=original;
+      nextBatch.resolve();
+    }
+    const before=(await frozen).value;
+    const after=(await request({path:records})).value;
+    assert.deepEqual([before.total,before.items.map(item=>item.id)],
+      [10,[10,9,8,7,6,5,4,3,2,1]]);
+    assert.deepEqual([after.total,after.items[0].id],[11,11]);
+  });
 
   await t.test('authorization and transport fail closed before reading unfinished writes', async () => {
     await expectError({actor:null},401,'session_required');

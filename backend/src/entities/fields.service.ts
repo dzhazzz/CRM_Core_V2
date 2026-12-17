@@ -38,6 +38,15 @@ export class FieldsService {
     return this.write(actor, entityId, operation, async client => {
       const current = await selectField(client, entityId, fieldId);
       const next = resolveFieldPatch(input, current);
+      if (current.settings?.isMultiline && next.settings?.isMultiline === false) {
+        const { rows: [conflict] } = await client.query<{ present: boolean }>(`
+          SELECT EXISTS (
+            SELECT 1 FROM crm.entity_records
+            WHERE entity_id = $1 AND state IN ('live', 'deleted')
+              AND (field_values ->> $2::text) ~ $3
+          ) AS present`, [entityId, fieldId, '[\r\n\u2028\u2029]']);
+        if (conflict.present) throw new EntityFailure('field_multiline_conflict');
+      }
       if (await updateField(client, entityId, current, next)) await serializeFieldList(client, entityId);
       return fieldDetail({ ...current, ...next });
     });
@@ -45,7 +54,12 @@ export class FieldsService {
 
   delete(actor: SessionActor, entityId: string, fieldId: string, operation: RawRequestOperation) {
     return this.write(actor, entityId, operation, async client => {
-      await deleteField(client, entityId, await selectField(client, entityId, fieldId));
+      const field = await selectField(client, entityId, fieldId);
+      if (!field.settings) throw new EntityFailure('system_field_delete_forbidden');
+      await client.query(`
+        UPDATE crm.entity_records SET field_values = field_values - $2::text
+        WHERE entity_id = $1 AND state IN ('live', 'deleted') AND field_values ? $2::text`, [entityId, fieldId]);
+      await deleteField(client, entityId, field);
     });
   }
 

@@ -41,5 +41,21 @@
 	}
 	header @fieldPatchH1 Connection close
 
+	@recordCreateH1 {
+		method POST
+		expression `{http.request.proto} == "HTTP/1.1" && {http.request.uri}.matches("^/api/v1/entities/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/records$")`
+	}
+	header @recordCreateH1 Connection close
+
+	@recordPatchH1 {
+		method PATCH
+		expression <<CEL
+			{http.request.proto} == "HTTP/1.1"
+			&& {http.request.uri}.matches("^/api/v1/entities/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/records/[1-9][0-9]{0,9}$")
+			&& int({http.request.uri}.split("/")[6]) <= 2147483647
+			CEL
+	}
+	header @recordPatchH1 Connection close
+
 	reverse_proxy app:3000
 }

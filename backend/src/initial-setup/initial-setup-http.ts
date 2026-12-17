@@ -1,6 +1,7 @@
 import { HttpException } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { isClosingHttpConnection } from '../security/raw-http.js';
 import { maxSetupBody } from './initial-setup-multipart.js';
 import type { MultipartInput } from './initial-setup-multipart.js';
 
@@ -43,6 +44,9 @@ export function registerHttpBodyParsers(app: INestApplication, rawRoutes: readon
     throw new Error('NestJS Express body parsers are unavailable');
   }
   const rawRequests = new WeakSet<IncomingMessage>();
+  app.use((request: IncomingMessage, _response: ServerResponse, next: () => void) => {
+    if (!isClosingHttpConnection(request)) next();
+  });
   // Match with the same Express router as the controller, including aliases
   // that the controller must reject before anything reads their body.
   const adapter = app.getHttpAdapter();

@@ -7,9 +7,10 @@ import { EntityFailure } from './entities-errors.js';
 
 export const ENTITIES_PATH = '/api/v1/entities';
 const candidatePath = /^\/api\/v1\/entities(?:\/.*)?$/i;
-const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
+export const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 const detailPath = new RegExp('^' + ENTITIES_PATH + '/' + uuid + '$(?![\\s\\S])');
 const fieldsPath = new RegExp('^' + ENTITIES_PATH + '/(' + uuid + ')/fields(?:/(' + uuid + '))?$(?![\\s\\S])');
+const recordsPath = new RegExp('^' + ENTITIES_PATH + '/(' + uuid + ')/records(?:/([1-9][0-9]{0,9}))?$(?![\\s\\S])');
 const jsonType = /^application\/json(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|"utf-8"))?$/i;
 const maxBodyBytes = 32_768;
 const requestBudget = 15_000;
@@ -25,13 +26,17 @@ export const entitiesRawRoute = {
   accept(request, response) {
     response.setHeader('Cache-Control', 'no-store');
     const raw = request.url ?? '';
-    const collection = raw.split('?', 1)[0] === ENTITIES_PATH;
+    const path = raw.split('?', 1)[0];
+    const collection = path === ENTITIES_PATH;
     const fields = fieldsPath.exec(raw);
-    if (!collection && !fields && !detailPath.test(raw)) {
+    const records = recordsPath.exec(path);
+    if ((!collection && !fields && !records && !detailPath.test(raw)) ||
+        (records?.[2] && (Number(records[2]) > 2_147_483_647 || raw !== path))) {
       return reject(request, response, new EntityFailure('invalid_request'));
     }
 
-    const methods = collection || (fields && !fields[2]) ? ['GET', 'POST'] : ['GET', 'PATCH', 'DELETE'];
+    const methods = records ? (records[2] ? ['GET', 'PATCH'] : ['GET', 'POST']) :
+      collection || (fields && !fields[2]) ? ['GET', 'POST'] : ['GET', 'PATCH', 'DELETE'];
     const method = request.method ?? '';
     if (!methods.includes(method)) {
       response.setHeader('Allow', methods.join(', '));
@@ -44,9 +49,10 @@ export const entitiesRawRoute = {
     }
     if (hasBody && request.httpVersionMajor === 1) response.setHeader('Connection', 'close');
     const operation = startRawOperation(request, response, requestBudget, hasBody, (afterCommit, disconnected) => {
-      if (afterCommit) return new EntityFailure(fields ? 'field_outcome_unknown' : 'entity_outcome_unknown');
+      if (afterCommit) return new EntityFailure(records ? 'record_outcome_unknown' :
+        fields ? 'field_outcome_unknown' : 'entity_outcome_unknown');
       if (disconnected) return new EntityFailure('invalid_request');
-      return new EntityFailure(fields ? 'fields_unavailable' : 'entities_unavailable');
+      return new EntityFailure(records ? 'records_unavailable' : fields ? 'fields_unavailable' : 'entities_unavailable');
     });
     operations.set(request, operation);
     return true;
@@ -70,6 +76,18 @@ export function fieldTarget(request: IncomingMessage): { entityId: string; field
   const match = fieldsPath.exec(request.url ?? '');
   if (!match) throw new EntityFailure('invalid_request');
   return { entityId: match[1], fieldId: match[2] };
+}
+
+export function recordTarget(request: IncomingMessage) {
+  const raw = request.url ?? '';
+  const separator = raw.indexOf('?');
+  const path = separator < 0 ? raw : raw.slice(0, separator);
+  const match = recordsPath.exec(path);
+  if (!match) throw new EntityFailure('invalid_request');
+  return {
+    entityId: match[1], recordId: match[2] ? Number(match[2]) : undefined,
+    query: separator < 0 ? undefined : raw.slice(separator + 1),
+  };
 }
 
 export async function readEntityBody(request: IncomingMessage, operation: RawRequestOperation,

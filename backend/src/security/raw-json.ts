@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 
-const BODY_TIMEOUT_MS = 5000;
+export const RAW_JSON_BODY_TIMEOUT_MS = 5000;
 type RawJsonError = 'invalid_request' | 'invalid_json' | 'duplicate_field' | 'request_timeout' | 'payload_too_large';
 
 export class RawJsonFailure extends Error {
@@ -17,7 +17,7 @@ function readBody(request: IncomingMessage, maxBytes: number, signal?: AbortSign
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
-    const timer = setTimeout(() => fail('request_timeout'), BODY_TIMEOUT_MS);
+    const timer = setTimeout(() => fail('request_timeout'), RAW_JSON_BODY_TIMEOUT_MS);
     function cleanup() {
       clearTimeout(timer);
       request.off('data', data);

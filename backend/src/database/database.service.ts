@@ -28,7 +28,7 @@ type Failure = 'unavailable' | 'query_failed' | 'lock_timeout' | 'deadlock' | 's
   'startup_schema_unavailable' | 'startup_schema_incompatible' |
   'startup_installation_invalid' | 'startup_schema_check_failed' | 'shutdown_timeout';
 
-const REQUIRED_SCHEMA_VERSION = 9;
+const REQUIRED_SCHEMA_VERSION = 10;
 
 function isUuid(value: unknown): boolean {
   return typeof value === 'string' && value.length === 36 &&
@@ -195,6 +195,7 @@ export class DatabaseService implements QueryExecutor {
   async transaction<T>(
     operation: (client: QueryExecutor) => Promise<T>,
     options: TransactionOptions = {},
+    afterCommit?: (client: QueryExecutor, result: T) => Promise<void>,
   ): Promise<T> {
     const interruptSignal = options.interruptOnAbort ? options.signal : undefined;
     options.checkDeadline?.();
@@ -210,6 +211,7 @@ export class DatabaseService implements QueryExecutor {
     let beginning = false;
     let began = false;
     let committing = false;
+    let committed = false;
     let active = true;
     let queryFailure: DatabaseFailure | undefined;
     const interrupt = () => {
@@ -234,7 +236,7 @@ export class DatabaseService implements QueryExecutor {
       beginning = true;
       await execute('BEGIN');
       began = true;
-      const result = await operation({
+      const executor: QueryExecutor = {
         query: async <Row extends QueryResultRow>(sql: string, values: readonly unknown[] = []) => {
           if (!active || queryFailure) throw queryFailure ?? new DatabaseFailure('query_failed');
           options.signal?.throwIfAborted();
@@ -251,7 +253,8 @@ export class DatabaseService implements QueryExecutor {
             throw queryFailure;
           }
         },
-      });
+      };
+      const result = await operation(executor);
       if (queryFailure) throw queryFailure;
       // Cancellation is checked before sending COMMIT. Once sent, its outcome must be resolved separately.
       options.signal?.throwIfAborted();
@@ -261,9 +264,19 @@ export class DatabaseService implements QueryExecutor {
         committing = true;
       });
       if (commit.command !== 'COMMIT') throw new DatabaseFailure('query_failed');
+      committed = true;
+      if (afterCommit) {
+        active = true;
+        await afterCommit(executor, result);
+      }
       return result;
     } catch (error) {
       active = false;
+      // Discard the lease if a held cursor could not be closed after COMMIT.
+      if (committed) {
+        destroy = true;
+        throw error;
+      }
       destroy ||= interruptSignal?.aborted === true;
       if (!beginning) throw error;
       const code = errorCode(error);

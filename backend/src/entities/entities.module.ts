@@ -6,10 +6,12 @@ import { EntitiesController } from './entities.controller.js';
 import { EntitiesService } from './entities.service.js';
 import { FieldsController } from './fields.controller.js';
 import { FieldsService } from './fields.service.js';
+import { RecordsController } from './records.controller.js';
+import { RecordsService } from './records.service.js';
 
 @Module({
   imports: [ConfigModule, DatabaseModule, PermissionsModule],
-  controllers: [EntitiesController, FieldsController],
-  providers: [EntitiesService, FieldsService],
+  controllers: [EntitiesController, FieldsController, RecordsController],
+  providers: [EntitiesService, FieldsService, RecordsService],
 })
 export class EntitiesModule {}

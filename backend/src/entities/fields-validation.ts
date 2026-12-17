@@ -10,7 +10,7 @@ const settings = ['isRequired', 'defaultValue', 'isMultiline'] as const;
 const immutable = ['id', 'entityId', 'code', 'type', 'isSystem'] as const;
 const defaults: StringSettings = { isRequired: false, defaultValue: null, isMultiline: false };
 
-function defaultValue(value: unknown, multiline: boolean): { value: string | null } | FieldError['code'] {
+export function normalizeFieldValue(value: unknown, multiline: boolean): { value: string | null } | FieldError['code'] {
   if (value === null) return { value: null };
   if (typeof value !== 'string') return 'invalid_type';
   if (!multiline && /[\r\n\u2028\u2029]/u.test(value)) return 'invalid_characters';
@@ -24,7 +24,10 @@ function defaultValue(value: unknown, multiline: boolean): { value: string | nul
   while (start < end && space.test(lines[start])) start++;
   while (end > start && space.test(lines[end - 1])) end--;
   const normalized = lines.slice(start, end);
-  if (Array.from(normalized).length > 10_000) return 'too_long';
+  let length = 0;
+  for (const _char of normalized) {
+    if (++length > 10_000) return 'too_long';
+  }
   return { value: normalized || null };
 }
 
@@ -36,7 +39,7 @@ function applySettings(body: Record<string, unknown>, previous: StringSettings, 
     if (typeof value !== 'boolean') errors.push({ field, code: 'invalid_type' });
     else result[field] = value;
   }
-  const normalized = defaultValue(
+  const normalized = normalizeFieldValue(
     Object.hasOwn(body, 'defaultValue') ? body.defaultValue : previous.defaultValue, result.isMultiline);
   if (typeof normalized === 'string') errors.push({ field: 'defaultValue', code: normalized });
   else result.defaultValue = normalized.value;
