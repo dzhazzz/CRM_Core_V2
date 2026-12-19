@@ -53,7 +53,7 @@ Accepted — архитектура хранения и минимальная �
 ## 4. Связанные документы
 
 - `AGENTS.md`
-- `docs/DECISION-REGISTER.md` (DEC-040, DEC-041, DEC-050, DEC-052, DEC-079, DEC-080)
+- `docs/decision/DECISION-REGISTER.md` (DEC-040, DEC-041, DEC-050, DEC-052, DEC-079, DEC-080)
 - `docs/FILE-STORAGE-SPEC.md`
 - `docs/SECURITY.md`
 - `docs/INSTALLATION.md`

@@ -92,7 +92,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 
 **Связанные документы**
 
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 
 ### DEC-004 — Отложенная проработка полномочий обычного пользователя
 
@@ -631,7 +631,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 **Связанные документы**
 
 - `AGENTS.md`
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 - `docs/adr/ADR-0008-DYNAMIC-DATA-ENGINE.md`
 - `docs/DATA-ARCHITECTURE.md`
 - `docs/PROJECT-OVERVIEW.md`
@@ -752,7 +752,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 **Связанные документы**
 
 - `AGENTS.md`
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 - `docs/adr/ADR-0004-DOCKER-DEPLOYMENT.md`
 - `docs/adr/ADR-0005-INSTALLATION.md`
 - `docs/INSTALLATION.md`
@@ -780,7 +780,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 **Связанные документы**
 
 - `AGENTS.md`
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 - `docs/adr/ADR-0004-DOCKER-DEPLOYMENT.md`
 - `docs/DATA-ARCHITECTURE.md`
 - `docs/SYSTEM-ARCHITECTURE.md`
@@ -806,7 +806,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 **Связанные документы**
 
 - `AGENTS.md`
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 - `docs/DATA-ARCHITECTURE.md`
 - `docs/adr/ADR-0003-HYBRID-DATA-STORAGE.md`
 - `docs/adr/ADR-0004-DOCKER-DEPLOYMENT.md`
@@ -836,7 +836,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 **Связанные документы**
 
 - `AGENTS.md`
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 - `docs/DATA-ARCHITECTURE.md`
 - `docs/adr/ADR-0003-HYBRID-DATA-STORAGE.md`
 - `docs/adr/ADR-0004-DOCKER-DEPLOYMENT.md`
@@ -864,7 +864,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 **Связанные документы**
 
 - `AGENTS.md`
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 - `docs/adr/ADR-0004-DOCKER-DEPLOYMENT.md`
 - `docs/DATA-ARCHITECTURE.md`
 - `docs/SYSTEM-ARCHITECTURE.md`
@@ -891,7 +891,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 **Связанные документы**
 
 - `AGENTS.md`
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 - `docs/adr/ADR-0004-DOCKER-DEPLOYMENT.md`
 - `docs/DATA-ARCHITECTURE.md`
 - `docs/SYSTEM-ARCHITECTURE.md`
@@ -920,7 +920,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 **Связанные документы**
 
 - `AGENTS.md`
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 - `docs/adr/ADR-0004-DOCKER-DEPLOYMENT.md`
 - `docs/DATA-ARCHITECTURE.md`
 - `docs/SYSTEM-ARCHITECTURE.md`
@@ -957,7 +957,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 **Связанные документы**
 
 - AGENTS.md
-- docs/DECISION-REGISTER.md
+- docs/decision/DECISION-REGISTER.md
 - docs/adr/ADR-0004-DOCKER-DEPLOYMENT.md
 - docs/SECURITY.md
 - docs/DATA-ARCHITECTURE.md
@@ -985,7 +985,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 **Связанные документы**
 
 - `AGENTS.md`
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 - `docs/adr/ADR-0004-DOCKER-DEPLOYMENT.md`
 - `docs/SECURITY.md`
 - `docs/DATA-ARCHITECTURE.md`
@@ -1015,7 +1015,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 **Связанные документы**
 
 - `AGENTS.md`
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 - `docs/adr/ADR-0004-DOCKER-DEPLOYMENT.md`
 - `docs/DATA-ARCHITECTURE.md`
 - `docs/SYSTEM-ARCHITECTURE.md`
@@ -1403,7 +1403,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 
 **Решение**
 
-1. Утверждена [техническая спецификация File Storage](FILE-STORAGE-SPEC.md), основанная на отчёте Codex «File Storage — закрытие технических вопросов» и принятых DEC-009, DEC-027–DEC-051. Этап архитектурного проектирования завершён; разрешён переход к поэтапной реализации согласно спецификации.
+1. Утверждена [техническая спецификация File Storage](../FILE-STORAGE-SPEC.md), основанная на отчёте Codex «File Storage — закрытие технических вопросов» и принятых DEC-009, DEC-027–DEC-051. Этап архитектурного проектирования завершён; разрешён переход к поэтапной реализации согласно спецификации.
 2. Целевой multipart 000003: тело до 5 600 000 байт, до 15 текстовых частей без аватара либо 20 с аватаром, одна необязательная файловая часть avatar, обычная текстовая часть до 4096 байт, поле кадрирования до 8 ASCII-байт. Пять полей avatarCropX, avatarCropY, avatarCropSize, avatarImageWidth, avatarImageHeight обязательны вместе с аватаром и запрещены без него. Координаты — целые пиксели ориентированного оригинала после EXIF. Строгий UTF-8 — DEC-048 и DEC-051.
 3. Утверждены одноразовая попытка с UUID от File Storage и epoch запуска, ограниченный реестр попыток, аннулирование и защита от запоздавшей публикации, чтение диапазонов неизменяемого временного файла для проверки типа Backend, SHA-256, согласованные внутренние маршруты, таймауты и физическая модель. Постоянный журнал не создаётся. Слот веб-мастера принадлежит операции до безопасного завершения, включая неопределённый COMMIT. При невозможности подтвердить отсутствие зафиксированной привязки файл сохраняется.
 4. Параметры Bearer-аутентификации и целевая схема хранения сервисного секрета File Storage в отдельном именованном Docker Volume утверждены DEC-080 и ADR-0009: файл `crm-file-storage-token` с владельцем `root:10501` и режимом `0440` подключается через Compose `volume.subpath` только к `app` и `file-storage` в режиме read-only. Прежнее указание на Compose `secrets.file` и утверждение конкретной ручной ротации для токена File Storage заменены DEC-080: способ первоначального заполнения тома настоящим секретом и процедура ротации требуют отдельного решения. Подготовка отдельного рабочего тома `files-data` копированием каталогов из образа без root-entrypoint остаётся без изменений.
@@ -1434,7 +1434,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 
 **Решение**
 
-1. Утверждена предложенная Codex на этапе 4.1 матрица эффективных полномочий `crm_app` для первоначальной настройки, аутентификации, записи даты последнего входа и метаданных первого аватара. Полный перечень операций и столбцов приведён в [INITIAL-SETUP-SCHEMA.md](INITIAL-SETUP-SCHEMA.md#матрица-эффективных-полномочий-crm_app-000003-dec-053).
+1. Утверждена предложенная Codex на этапе 4.1 матрица эффективных полномочий `crm_app` для первоначальной настройки, аутентификации, записи даты последнего входа и метаданных первого аватара. Полный перечень операций и столбцов приведён в [INITIAL-SETUP-SCHEMA.md](../INITIAL-SETUP-SCHEMA.md#матрица-эффективных-полномочий-crm_app-000003-dec-053).
 2. Права выдаются адресно только для реализуемых сценариев. Для crm.users разрешается SELECT (id, login, last_name, first_name, middle_name, status, password_hash, auth_version), INSERT (id, login, last_name, first_name, middle_name, email, position, phone, telegram, whatsapp, max, password_hash, role), UPDATE (auth_version, last_login_at). Права на crm.auth_sessions ограничены перечисленными в матрице столбцами, DELETE сохраняется для отзыва и очистки сессий. Права на crm.files соответствуют DEC-050. Остальные существующие минимальные права сохраняются согласно матрице.
 3. Чтение данных для списков и профилей, изменение профиля, статуса, пароля, замена и удаление аватара и прочие будущие операции не получают дополнительных прав заранее. Необходимые полномочия согласуются и выдаются отдельными последующими версионированными миграциями при реализации соответствующих функций. UPDATE системной роли и DELETE пользователей не разрешаются.
 4. Сохраняются DEC-012, DEC-018, DEC-044, DEC-050: запрет административных атрибутов, владения объектами, доступа к истории, CREATE, TEMPORARY, TRUNCATE, неутверждённых прав и постоянного журнала. Проверяются эффективные табличные и столбцовые права, ACL PUBLIC, членства, права по умолчанию и отсутствие прав передачи привилегий. Опубликованные миграции не меняются.
@@ -1483,7 +1483,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 
 **Решение**
 
-1. Утверждён проект SQL миграции этапа 4.1, представленный Codex, с поправками DEC-053 и DEC-054. Требования к реализации зафиксированы в [INITIAL-SETUP-SCHEMA.md](INITIAL-SETUP-SCHEMA.md#проект-миграции-000003-dec-055). Разрешён переход к этапу 4.2 (реализация миграции); фактическая корректность SQL должна быть подтверждена проверками PostgreSQL 17.12.
+1. Утверждён проект SQL миграции этапа 4.1, представленный Codex, с поправками DEC-053 и DEC-054. Требования к реализации зафиксированы в [INITIAL-SETUP-SCHEMA.md](../INITIAL-SETUP-SCHEMA.md#проект-миграции-000003-dec-055). Разрешён переход к этапу 4.2 (реализация миграции); фактическая корректность SQL должна быть подтверждена проверками PostgreSQL 17.12.
 2. Миграция предназначена для новой установки или пустой ненастроенной базы версии 000002. До изменения схемы под блокировками проверяется отсутствие пользователей, компании, настроек, сессий и завершённой установки. Несоответствие означает отказ с сохранением схемы и данных. Не переносить и не удалять прежние тестовые данные автоматически. Настоящее решение не разрешает уничтожение существующих данных.
 3. Сохраняются опубликованные миграции 000000–000002, штатное ручное применение от crm_owner в транзакции через существующий план и запись истории только при успехе. Новый файл и манифест добавляются по POSTGRESQL-MIGRATIONS.md. Утверждённый DDL crm.files (DEC-050) неизменен; матрица эффективных прав — DEC-053. Постоянный журнал не создаётся.
 4. E-mail реализуется по DEC-054: канонический lowercase/NFC, проверка в PostgreSQL, обычный уникальный индекс COLLATE "C"; не создавать недетерминированную collation und-u-ks-level2. Конкретное выражение SQL и нормализация должны соответствовать DEC-054 с уточнением DEC-056 (единственный источник канонизации — PostgreSQL) и пройти практические проверки; при необходимости менять утверждённое поведение остановиться и согласовать решение.
@@ -1831,7 +1831,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 - `docs/adr/ADR-0004-DOCKER-DEPLOYMENT.md`
 - `docs/adr/ADR-0007-DOCKER-ENGINE-ACCESS.md`
 - `deploy/README.md`
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 
 ### DEC-070 — Использование External Proxy в локальном тестовом окружении crm-core-test
 
@@ -1859,7 +1859,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 - `docs/FILE-STORAGE-SPEC.md`
 - `deploy/README.md`
 - `deploy/compose.external-proxy.yaml`
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 
 
 
@@ -1893,7 +1893,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 - `deploy/compose.yaml`
 - `deploy/compose.caddy.yaml`
 - `deploy/caddy/Caddyfile`
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 
 
 ### DEC-072 — Loopback-порты Caddy в локальном тестовом окружении crm-core-test
@@ -1921,7 +1921,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 
 - `AGENTS.md`
 - `docs/CODEX-WORKFLOW.md`
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 - `docs/adr/ADR-0004-DOCKER-DEPLOYMENT.md`
 - `deploy/compose.yaml`
 - `deploy/compose.caddy.yaml`
@@ -1954,7 +1954,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 
 - `AGENTS.md`
 - `docs/CODEX-WORKFLOW.md`
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 - `docs/adr/ADR-0004-DOCKER-DEPLOYMENT.md`
 - `deploy/compose.yaml`
 - `deploy/compose.caddy.yaml`
@@ -1988,7 +1988,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 
 - `AGENTS.md`
 - `docs/CODEX-WORKFLOW.md`
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 - `docs/adr/ADR-0004-DOCKER-DEPLOYMENT.md`
 - `deploy/compose.yaml`
 - `deploy/compose.caddy.yaml`
@@ -2022,8 +2022,8 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 
 - `AGENTS.md`
 - `docs/CODEX-WORKFLOW.md`
-- `docs/DECISION-REGISTER.md`
-- `docs/DECISION-REGISTER.md` (DEC-074)
+- `docs/decision/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md` (DEC-074)
 - `deploy/compose.yaml`
 - `deploy/compose.caddy.yaml`
 - `deploy/caddy/Caddyfile`
@@ -2054,7 +2054,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 
 - `AGENTS.md`
 - `docs/CODEX-WORKFLOW.md`
-- `docs/DECISION-REGISTER.md`
+- `docs/decision/DECISION-REGISTER.md`
 - `deploy/compose.yaml`
 - `deploy/compose.caddy.yaml`
 - `deploy/caddy/Caddyfile`
@@ -2086,7 +2086,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 
 - `AGENTS.md`
 - `docs/CODEX-WORKFLOW.md`
-- `docs/DECISION-REGISTER.md` (DEC-072, DEC-073)
+- `docs/decision/DECISION-REGISTER.md` (DEC-072, DEC-073)
 - `deploy/compose.yaml`
 - `deploy/compose.caddy.yaml`
 - `frontend/playwright.config.mjs`
@@ -2119,7 +2119,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 - `docs/CODEX-PROMPT-TEMPLATE.md`
 - `docs/CODEX-WORKFLOW.md`
 - `docs/FILE-STORAGE-SPEC.md` (DEC-052)
-- `docs/DECISION-REGISTER.md` (DEC-052, DEC-077)
+- `docs/decision/DECISION-REGISTER.md` (DEC-052, DEC-077)
 - `docs/adr/ADR-0004-DOCKER-DEPLOYMENT.md`
 - `docs/adr/ADR-0007-DOCKER-ENGINE-ACCESS.md`
 - `deploy/compose.yaml`
@@ -2156,7 +2156,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 - `docs/CODEX-PROMPT-TEMPLATE.md`
 - `docs/CODEX-WORKFLOW.md`
 - `docs/FILE-STORAGE-SPEC.md` (DEC-052)
-- `docs/DECISION-REGISTER.md` (DEC-040, DEC-041, DEC-050, DEC-052, DEC-078)
+- `docs/decision/DECISION-REGISTER.md` (DEC-040, DEC-041, DEC-050, DEC-052, DEC-078)
 - `docs/adr/ADR-0004-DOCKER-DEPLOYMENT.md`
 - `docs/adr/ADR-0007-DOCKER-ENGINE-ACCESS.md`
 - `deploy/compose.yaml`
@@ -2190,7 +2190,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 **Связанные документы**
 
 - `AGENTS.md`
-- `docs/DECISION-REGISTER.md` (DEC-040, DEC-041, DEC-050, DEC-052, DEC-079, DEC-080, DEC-081)
+- `docs/decision/DECISION-REGISTER.md` (DEC-040, DEC-041, DEC-050, DEC-052, DEC-079, DEC-080, DEC-081)
 - `docs/FILE-STORAGE-SPEC.md`
 - `docs/SECURITY.md`
 - `docs/INSTALLATION.md`
@@ -2229,7 +2229,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 **Связанные документы**
 
 - AGENTS.md
-- docs/DECISION-REGISTER.md (DEC-040, DEC-041, DEC-050, DEC-052, DEC-079, DEC-080, DEC-081)
+- docs/decision/DECISION-REGISTER.md (DEC-040, DEC-041, DEC-050, DEC-052, DEC-079, DEC-080, DEC-081)
 - docs/adr/ADR-0009-FILE-STORAGE-SECRET-VOLUME.md
 - docs/FILE-STORAGE-SPEC.md
 - docs/SECURITY.md
@@ -2266,7 +2266,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 **Связанные документы**
 
 - `AGENTS.md`
-- `docs/DECISION-REGISTER.md` (DEC-080, DEC-081, DEC-082)
+- `docs/decision/DECISION-REGISTER.md` (DEC-080, DEC-081, DEC-082)
 - `docs/INSTALLATION.md`
 - `deploy/secrets/README.md`
 - `deploy/README.md`
@@ -2308,7 +2308,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 **Связанные документы**
 
 - `AGENTS.md`
-- `docs/DECISION-REGISTER.md` (DEC-080, DEC-081, DEC-082, DEC-083)
+- `docs/decision/DECISION-REGISTER.md` (DEC-080, DEC-081, DEC-082, DEC-083)
 - `docs/adr/ADR-0009-FILE-STORAGE-SECRET-VOLUME.md`
 - `docs/FILE-STORAGE-SPEC.md`
 - `docs/SECURITY.md`
@@ -2344,7 +2344,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 **Связанные документы**
 
 - `AGENTS.md`
-- `docs/DECISION-REGISTER.md` (DEC-080, DEC-081, DEC-083, DEC-084)
+- `docs/decision/DECISION-REGISTER.md` (DEC-080, DEC-081, DEC-083, DEC-084)
 - `docs/adr/ADR-0009-FILE-STORAGE-SECRET-VOLUME.md`
 - `docs/FILE-STORAGE-SPEC.md`
 - `backend/src/file-storage/file-storage.client.ts`
@@ -2378,7 +2378,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 **Связанные документы**
 
 - `AGENTS.md`
-- `docs/DECISION-REGISTER.md` (DEC-080, DEC-081, DEC-083, DEC-084, DEC-085)
+- `docs/decision/DECISION-REGISTER.md` (DEC-080, DEC-081, DEC-083, DEC-084, DEC-085)
 - `docs/adr/ADR-0009-FILE-STORAGE-SECRET-VOLUME.md`
 - `docs/FILE-STORAGE-SPEC.md`
 - `docs/SECURITY.md`
@@ -2411,7 +2411,7 @@ ID имеют последовательный формат `DEC-NNN`, уник�
 
 - `AGENTS.md`
 - `docs/CODEX-WORKFLOW.md`
-- `docs/DECISION-REGISTER.md` (DEC-080, DEC-081, DEC-083, DEC-085, DEC-086)
+- `docs/decision/DECISION-REGISTER.md` (DEC-080, DEC-081, DEC-083, DEC-085, DEC-086)
 - `docs/adr/ADR-0009-FILE-STORAGE-SECRET-VOLUME.md`
 - `docs/FILE-STORAGE-SPEC.md`
 - `tools/docker-tests/run.mjs`
@@ -2467,7 +2467,7 @@ DEC-086 продолжает действовать. Его пункты 1, 2, 4
 - `AGENTS.md`
 - `docs/MVP-SCOPE.md`
 - `docs/CODEX-WORKFLOW.md`
-- `docs/DECISION-REGISTER.md` (DEC-080, DEC-081, DEC-083, DEC-084, DEC-085, DEC-086, DEC-087)
+- `docs/decision/DECISION-REGISTER.md` (DEC-080, DEC-081, DEC-083, DEC-084, DEC-085, DEC-086, DEC-087)
 - `docs/SECURITY.md`
 - `docs/FILE-STORAGE-SPEC.md`
 - `docs/adr/ADR-0007-DOCKER-ENGINE-ACCESS.md`
@@ -2526,7 +2526,7 @@ DEC-086 продолжает действовать. Его пункты 1, 2, 4
 - `AGENTS.md`
 - `docs/CODEX-WORKFLOW.md`
 - `docs/CODEX-PROMPT-TEMPLATE.md`
-- `docs/DECISION-REGISTER.md` (DEC-086, DEC-087)
+- `docs/decision/DECISION-REGISTER.md` (DEC-086, DEC-087)
 - `docs/SECURITY.md`
 - `docs/adr/ADR-0007-DOCKER-ENGINE-ACCESS.md`
 - `docs/adr/ADR-0009-FILE-STORAGE-SECRET-VOLUME.md`
@@ -2555,7 +2555,7 @@ DEC-086 продолжает действовать. Его пункты 1, 2, 4
 
 - `AGENTS.md`
 - `docs/CODEX-WORKFLOW.md`
-- `docs/DECISION-REGISTER.md` (DEC-087, DEC-088)
+- `docs/decision/DECISION-REGISTER.md` (DEC-087, DEC-088)
 - `tools/docker-tests/run.mjs`
 
 ### DEC-090 — Корректировка внешнего тестового стенда для приёмки DEC-087/DEC-088
@@ -2595,7 +2595,7 @@ DEC-086 продолжает действовать. Его пункты 1, 2, 4
 
 - `AGENTS.md`
 - `docs/CODEX-WORKFLOW.md`
-- `docs/DECISION-REGISTER.md` (DEC-086, DEC-087, DEC-088, DEC-089)
+- `docs/decision/DECISION-REGISTER.md` (DEC-086, DEC-087, DEC-088, DEC-089)
 - `tools/docker-tests/run.mjs`
 
 ### DEC-091 — Утверждение рабочей базы BASE-003 для реализации блока «Пользователи»
@@ -2644,7 +2644,7 @@ DEC-086 продолжает действовать. Его пункты 1, 2, 4
 - `docs/POSTGRESQL-MIGRATIONS.md`
 - `docs/FILE-STORAGE-SPEC.md`
 - `docs/SECURITY.md`
-- `docs/DECISION-REGISTER.md` (DEC-046, DEC-080–DEC-090)
+- `docs/decision/DECISION-REGISTER.md` (DEC-046, DEC-080–DEC-090)
 ### DEC-092 — Согласование инфраструктурной конфигурации Docker Compose для File Storage
 
 - **Дата принятия:** 2026-11-30
@@ -2694,7 +2694,7 @@ DEC-080/081 и ADR-0009 уже определяют целевую архите�
 
 - `AGENTS.md`
 - `docs/CODEX-WORKFLOW.md`
-- `docs/DECISION-REGISTER.md` (DEC-080–DEC-082, DEC-085, DEC-091, DEC-092)
+- `docs/decision/DECISION-REGISTER.md` (DEC-080–DEC-082, DEC-085, DEC-091, DEC-092)
 - `docs/FILE-STORAGE-SPEC.md`
 - `docs/SECURITY.md`
 - `docs/INSTALLATION.md`
@@ -2741,7 +2741,7 @@ DEC-080/081 и ADR-0009 уже определяют целевую архите�
 
 - `AGENTS.md`
 - `docs/CODEX-WORKFLOW.md`
-- `docs/DECISION-REGISTER.md` (DEC-080–DEC-083, DEC-085, DEC-092, DEC-093)
+- `docs/decision/DECISION-REGISTER.md` (DEC-080–DEC-083, DEC-085, DEC-092, DEC-093)
 - `docs/FILE-STORAGE-SPEC.md`
 - `docs/SECURITY.md`
 - `docs/INSTALLATION.md`
@@ -2793,7 +2793,7 @@ DEC-080/081 и ADR-0009 уже определяют целевую архите�
 - `docs/POSTGRESQL-MIGRATIONS.md`
 - `docs/INITIAL-SETUP-SCHEMA.md`
 - `docs/SECURITY.md`
-- `docs/DECISION-REGISTER.md` (DEC-087–DEC-094)
+- `docs/decision/DECISION-REGISTER.md` (DEC-087–DEC-094)
 - `backend/migrations/sql/000003__users_and_file_storage_schema.sql`
 - `backend/migrations/manifest.tsv`
 
@@ -3520,8 +3520,8 @@ USERS-04 реализует согласованные администрати�
 
 **Связанные документы**
 
-- [Межвкладочная координация Auth](AUTHENTICATION-SPEC.md#межвкладочная-координация-dec-111)
-- [Требования к Reverse Proxy](../deploy/README.md#выбор-reverse-proxy)
+- [Межвкладочная координация Auth](../AUTHENTICATION-SPEC.md#межвкладочная-координация-dec-111)
+- [Требования к Reverse Proxy](../../deploy/README.md#выбор-reverse-proxy)
 
 ### DEC-114 — Компоновка пользовательских форм
 
@@ -3543,8 +3543,8 @@ USERS-04 реализует согласованные администрати�
 
 **Связанные документы**
 
-- [Экранная спецификация раздела «Пользователи»](ui/screens/users/SPECIFICATION.md#3-popup-и-карточки)
-- [Workspace 1.1](ui/DESIGN-SYSTEM.md)
+- [Экранная спецификация раздела «Пользователи»](../ui/screens/users/SPECIFICATION.md#3-popup-и-карточки)
+- [Workspace 1.1](../ui/DESIGN-SYSTEM.md)
 
 ### DEC-115 — Приёмка и публикация раздела «Пользователи» (USERS-06-G)
 
@@ -3568,11 +3568,11 @@ USERS-04 реализует согласованные администрати�
 
 **Связанные документы**
 
-- [Спецификация пользователей](USERS-SPEC.md)
-- [Спецификация аутентификации](AUTHENTICATION-SPEC.md)
-- [Экранная спецификация входа](ui/screens/login/SPECIFICATION.md)
-- [Экранная спецификация раздела «Пользователи»](ui/screens/users/SPECIFICATION.md)
-- [Инструкция по развёртыванию](../deploy/README.md)
+- [Спецификация пользователей](../USERS-SPEC.md)
+- [Спецификация аутентификации](../AUTHENTICATION-SPEC.md)
+- [Экранная спецификация входа](../ui/screens/login/SPECIFICATION.md)
+- [Экранная спецификация раздела «Пользователи»](../ui/screens/users/SPECIFICATION.md)
+- [Инструкция по развёртыванию](../../deploy/README.md)
 
 ### DEC-116 — Очерёдность разработки конструкторов и полномочий
 

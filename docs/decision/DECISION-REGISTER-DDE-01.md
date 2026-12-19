@@ -20,10 +20,10 @@ Dynamic Data Engine — первый этап хранения динамиче�
 
 **Связанные документы**
 
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [ENTITY-REQUIREMENTS.md](ENTITY-REQUIREMENTS.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [ENTITY-REQUIREMENTS.md](../ENTITY-REQUIREMENTS.md)
 
 
 ### DEC-500 — Счётчик ID непосредственно в метаданных сущности (DDE-01, вопрос №2)
@@ -44,10 +44,10 @@ Dynamic Data Engine — первый этап хранения динамиче�
 
 **Связанные документы**
 
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [ENTITY-REQUIREMENTS.md](ENTITY-REQUIREMENTS.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [ENTITY-REQUIREMENTS.md](../ENTITY-REQUIREMENTS.md)
 
 
 ### DEC-501 — Три состояния записи в одной таблице (DDE-01, вопрос №3)
@@ -68,10 +68,10 @@ Dynamic Data Engine — первый этап хранения динамиче�
 
 **Связанные документы**
 
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [ENTITY-REQUIREMENTS.md](ENTITY-REQUIREMENTS.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [ENTITY-REQUIREMENTS.md](../ENTITY-REQUIREMENTS.md)
 
 
 ### DEC-502 — Состав столбцов таблицы записей (DDE-01, вопрос №4)
@@ -107,10 +107,10 @@ Dynamic Data Engine — первый этап хранения динамиче�
 
 **Связанные документы**
 
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [ENTITY-REQUIREMENTS.md](ENTITY-REQUIREMENTS.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [ENTITY-REQUIREMENTS.md](../ENTITY-REQUIREMENTS.md)
 
 
 ### DEC-503 — Условные ограничения заполненности записей (DDE-01, вопрос №5)
@@ -146,10 +146,10 @@ Dynamic Data Engine — первый этап хранения динамиче�
 
 **Связанные документы**
 
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [ENTITY-REQUIREMENTS.md](ENTITY-REQUIREMENTS.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [ENTITY-REQUIREMENTS.md](../ENTITY-REQUIREMENTS.md)
 
 
 ### DEC-504 — UUID поля в качестве ключа пользовательского значения (DDE-01, вопрос №6)
@@ -170,10 +170,10 @@ Dynamic Data Engine — первый этап хранения динамиче�
 
 **Связанные документы**
 
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [ENTITY-REQUIREMENTS.md](ENTITY-REQUIREMENTS.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [ENTITY-REQUIREMENTS.md](../ENTITY-REQUIREMENTS.md)
 
 
 ### DEC-505 — Отсутствие ключа для незаполненного значения (DDE-01, вопрос №7)
@@ -194,10 +194,10 @@ Dynamic Data Engine — первый этап хранения динамиче�
 
 **Связанные документы**
 
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [ENTITY-REQUIREMENTS.md](ENTITY-REQUIREMENTS.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [ENTITY-REQUIREMENTS.md](../ENTITY-REQUIREMENTS.md)
 
 
 ### DEC-506 — Реляционное хранение ответственных (DDE-01, вопрос №8)
@@ -226,10 +226,10 @@ Dynamic Data Engine — первый этап хранения динамиче�
 
 **Связанные документы**
 
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [ENTITY-REQUIREMENTS.md](ENTITY-REQUIREMENTS.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [ENTITY-REQUIREMENTS.md](../ENTITY-REQUIREMENTS.md)
 
 
 ### DEC-507 — Транзакционная проверка непустого состава ответственных (DDE-01, вопрос №9)
@@ -250,10 +250,10 @@ Dynamic Data Engine — первый этап хранения динамиче�
 
 **Связанные документы**
 
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [ENTITY-REQUIREMENTS.md](ENTITY-REQUIREMENTS.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [ENTITY-REQUIREMENTS.md](../ENTITY-REQUIREMENTS.md)
 
 
 ### DEC-508 — Внешние ключи и ограниченное каскадное удаление (DDE-01, вопрос №10)
@@ -285,10 +285,10 @@ Dynamic Data Engine — первый этап хранения динамиче�
 
 **Связанные документы**
 
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [ENTITY-REQUIREMENTS.md](ENTITY-REQUIREMENTS.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [ENTITY-REQUIREMENTS.md](../ENTITY-REQUIREMENTS.md)
 
 ### DEC-509 — Минимальный набор индексов динамических записей (DDE-01, вопрос №11)
 
@@ -308,10 +308,10 @@ Dynamic Data Engine — первый этап хранения динамиче�
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [FIELD-01-SPEC.md](FIELD-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [FIELD-01-SPEC.md](../FIELD-01-SPEC.md)
 
 
 ### DEC-510 — Минимальные полномочия crm_app для динамических записей (DDE-01, вопрос №12)
@@ -340,10 +340,10 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [FIELD-01-SPEC.md](FIELD-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [FIELD-01-SPEC.md](../FIELD-01-SPEC.md)
 
 
 ### DEC-511 — Сериализация мутаций записей и метаданных на родительской сущности (DDE-01, вопрос №13)
@@ -364,10 +364,10 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [FIELD-01-SPEC.md](FIELD-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [FIELD-01-SPEC.md](../FIELD-01-SPEC.md)
 
 
 ### DEC-512 — Блокировки пользователей при назначении ответственных (DDE-01, вопрос №14)
@@ -388,10 +388,10 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [FIELD-01-SPEC.md](FIELD-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [FIELD-01-SPEC.md](../FIELD-01-SPEC.md)
 
 
 ### DEC-513 — Системные атрибуты при удалении пользовательского поля (DDE-01, вопрос №15)
@@ -412,10 +412,10 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [FIELD-01-SPEC.md](FIELD-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [FIELD-01-SPEC.md](../FIELD-01-SPEC.md)
 
 
 ### DEC-514 — Атомарное удаление поля и его значений (DDE-01, вопрос №16)
@@ -436,10 +436,10 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [FIELD-01-SPEC.md](FIELD-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [FIELD-01-SPEC.md](../FIELD-01-SPEC.md)
 
 
 ### DEC-515 — Миграция 000010 для хранения динамических записей (DDE-01, вопрос №18)
@@ -460,10 +460,10 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [FIELD-01-SPEC.md](FIELD-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [FIELD-01-SPEC.md](../FIELD-01-SPEC.md)
 
 
 ### DEC-516 — Границы и последовательность первого этапа DDE-01 (DDE-01, вопрос №19)
@@ -484,10 +484,10 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [FIELD-01-SPEC.md](FIELD-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0003](../adr/ADR-0003-HYBRID-DATA-STORAGE.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [FIELD-01-SPEC.md](../FIELD-01-SPEC.md)
 
 ### DEC-517 — Отдельное фиксированное полномочие records:manage (DDE-01, вопрос №20)
 
@@ -507,9 +507,9 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [USER-PERMISSIONS-SPEC.md](USER-PERMISSIONS-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [USER-PERMISSIONS-SPEC.md](../USER-PERMISSIONS-SPEC.md)
 
 
 ### DEC-518 — Четыре вложенные операции API динамических записей (DDE-01, вопрос №21)
@@ -539,9 +539,9 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [USER-PERMISSIONS-SPEC.md](USER-PERMISSIONS-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [USER-PERMISSIONS-SPEC.md](../USER-PERMISSIONS-SPEC.md)
 
 
 ### DEC-519 — Независимость первого этапа DDE от готовности представлений (DDE-01, вопрос №22)
@@ -562,9 +562,9 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [USER-PERMISSIONS-SPEC.md](USER-PERMISSIONS-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [USER-PERMISSIONS-SPEC.md](../USER-PERMISSIONS-SPEC.md)
 
 
 ### DEC-520 — Нумерованная пагинация через OFFSET и LIMIT (DDE-01, вопрос №23)
@@ -585,9 +585,9 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [USER-PERMISSIONS-SPEC.md](USER-PERMISSIONS-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [USER-PERMISSIONS-SPEC.md](../USER-PERMISSIONS-SPEC.md)
 
 
 ### DEC-521 — Корректировка номера страницы на Backend (DDE-01, вопрос №24)
@@ -608,9 +608,9 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [USER-PERMISSIONS-SPEC.md](USER-PERMISSIONS-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [USER-PERMISSIONS-SPEC.md](../USER-PERMISSIONS-SPEC.md)
 
 
 ### DEC-522 — Выборочная загрузка пользовательских полей в списке записей (DDE-01, вопрос №25)
@@ -631,9 +631,9 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [USER-PERMISSIONS-SPEC.md](USER-PERMISSIONS-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [USER-PERMISSIONS-SPEC.md](../USER-PERMISSIONS-SPEC.md)
 
 
 ### DEC-523 — Явный null для незаполненных полей в API (DDE-01, вопрос №26)
@@ -654,9 +654,9 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [USER-PERMISSIONS-SPEC.md](USER-PERMISSIONS-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [USER-PERMISSIONS-SPEC.md](../USER-PERMISSIONS-SPEC.md)
 
 
 ### DEC-524 — Применение defaultValue только для отсутствующего поля при создании (DDE-01, вопрос №27)
@@ -677,9 +677,9 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [USER-PERMISSIONS-SPEC.md](USER-PERMISSIONS-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [USER-PERMISSIONS-SPEC.md](../USER-PERMISSIONS-SPEC.md)
 
 
 ### DEC-525 — Краткие актуальные сведения о сотрудниках в ответе записи (DDE-01, вопрос №28)
@@ -700,9 +700,9 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [USER-PERMISSIONS-SPEC.md](USER-PERMISSIONS-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [USER-PERMISSIONS-SPEC.md](../USER-PERMISSIONS-SPEC.md)
 
 
 ### DEC-526 — Передача итогового состава ответственных в POST и PATCH (DDE-01, вопрос №29)
@@ -723,9 +723,9 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
-- [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
-- [USER-PERMISSIONS-SPEC.md](USER-PERMISSIONS-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
+- [ADR-0008](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [USER-PERMISSIONS-SPEC.md](../USER-PERMISSIONS-SPEC.md)
 
 
 ### DEC-527 — Границы API списка записей (DDE-01, вопрос №30)
@@ -746,7 +746,7 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
 
 
 ### DEC-528 — Формат fieldIds (DDE-01, вопрос №31)
@@ -767,7 +767,7 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
 
 
 ### DEC-529 — Дубликаты UUID в fieldIds (DDE-01, вопрос №32)
@@ -788,7 +788,7 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
 
 
 ### DEC-530 — Порядок UUID в fieldIds (DDE-01, вопрос №33)
@@ -809,7 +809,7 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
 
 
 ### DEC-531 — Недопустимые поля в fieldIds (DDE-01, вопрос №34)
@@ -830,7 +830,7 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
 
 
 ### DEC-532 — Пустой fieldIds (DDE-01, вопрос №35)
@@ -851,7 +851,7 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
 
 
 ### DEC-533 — Ограничения query списка записей (DDE-01, вопрос №36)
@@ -872,7 +872,7 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
 
 
 ### DEC-534 — Количество UUID в fieldIds (DDE-01, вопрос №37)
@@ -893,7 +893,7 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
 
 
 ### DEC-535 — Формат page (DDE-01, вопрос №38)
@@ -914,7 +914,7 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
 
 
 ### DEC-536 — Максимальное значение page (DDE-01, вопрос №39)
@@ -935,7 +935,7 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
 
 
 ### DEC-537 — Строгая валидация pageSize (вопрос №40)
@@ -956,7 +956,7 @@ SELECT, INSERT и UPDATE предоставлять на уровне столб
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
 
 
 ### DEC-538 — Итоговый технический контракт Backend
@@ -977,7 +977,7 @@ GET списка и карточки и PATCH — 200; POST — 201 с Location.
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
 
 
 ### DEC-539 — Превышение лимита ответа списка
@@ -998,7 +998,7 @@ GET списка и карточки и PATCH — 200; POST — 201 с Location.
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
 
 
 ### DEC-540 — Ограничение сохраняемых значений вместо полной карточки (вопрос №42)
@@ -1018,7 +1018,7 @@ GET списка и карточки и PATCH — 200; POST — 201 с Location.
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
 
 
 ### DEC-541 — Ограниченная гарантия доставки HTTP 413 (вопрос №43)
@@ -1039,7 +1039,7 @@ GET списка и карточки и PATCH — 200; POST — 201 с Location.
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)
 
 
 ### DEC-542 — Согласование правил Caddy для DDE-01 (вопрос №44)
@@ -1059,4 +1059,4 @@ GET списка и карточки и PATCH — 200; POST — 201 с Location.
 
 **Связанные документы**
 
-- [DDE-01-SPEC.md](DDE-01-SPEC.md)
+- [DDE-01-SPEC.md](../DDE-01-SPEC.md)

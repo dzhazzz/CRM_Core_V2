@@ -17,7 +17,7 @@
 
 **Связанные документы**
 
-- [VIEW-01-SPEC.md](VIEW-01-SPEC.md)
+- [VIEW-01-SPEC.md](../VIEW-01-SPEC.md)
 
 ### DEC-544 — Хранение конфигураций в JSONB
 
@@ -36,7 +36,7 @@
 
 **Связанные документы**
 
-- [VIEW-01-SPEC.md](VIEW-01-SPEC.md)
+- [VIEW-01-SPEC.md](../VIEW-01-SPEC.md)
 
 ### DEC-545 — Размещение настроек в crm.entities
 
@@ -55,7 +55,7 @@
 
 **Связанные документы**
 
-- [VIEW-01-SPEC.md](VIEW-01-SPEC.md)
+- [VIEW-01-SPEC.md](../VIEW-01-SPEC.md)
 
 ### DEC-546 — Полномочие управления представлениями
 
@@ -74,7 +74,7 @@
 
 **Связанные документы**
 
-- [VIEW-01-SPEC.md](VIEW-01-SPEC.md)
+- [VIEW-01-SPEC.md](../VIEW-01-SPEC.md)
 
 ### DEC-547 — Единый API настроек представлений
 
@@ -93,7 +93,7 @@
 
 **Связанные документы**
 
-- [VIEW-01-SPEC.md](VIEW-01-SPEC.md)
+- [VIEW-01-SPEC.md](../VIEW-01-SPEC.md)
 
 ### DEC-548 — Технический контракт VIEW-01 (вопрос №8)
 
@@ -112,7 +112,7 @@
 
 **Связанные документы**
 
-- [VIEW-01-SPEC.md](VIEW-01-SPEC.md)
+- [VIEW-01-SPEC.md](../VIEW-01-SPEC.md)
 
 ### DEC-549 — Транспорт и соблюдение дедлайнов VIEW-01 (вопрос №9)
 
@@ -131,7 +131,7 @@
 
 **Связанные документы**
 
-- [VIEW-01-SPEC.md](VIEW-01-SPEC.md)
+- [VIEW-01-SPEC.md](../VIEW-01-SPEC.md)
 
 ### DEC-550 — Абсолютный транзакционный дедлайн VIEW-01 (вопрос №10)
 
@@ -150,4 +150,4 @@
 
 **Связанные документы**
 
-- [VIEW-01-SPEC.md](VIEW-01-SPEC.md)
+- [VIEW-01-SPEC.md](../VIEW-01-SPEC.md)

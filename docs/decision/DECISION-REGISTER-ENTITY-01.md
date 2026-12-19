@@ -1,6 +1,6 @@
 # CRM_Core_V2 — Реестр решений ENTITY-01 (Конструктор сущностей)
 
-Навигация: [DECISION-INDEX.md](DECISION-INDEX.md). Ранее опубликованные решения блока сохраняются в [DECISION-REGISTER.md](DECISION-REGISTER.md). Общие правила: [AGENTS.md](../AGENTS.md), DEC-186.
+Навигация: [DECISION-INDEX.md](DECISION-INDEX.md). Ранее опубликованные решения блока сохраняются в [DECISION-REGISTER.md](DECISION-REGISTER.md). Общие правила: [AGENTS.md](../../AGENTS.md), DEC-186.
 
 ### DEC-187 — Таймлайн-лента как настраиваемая возможность сущности (ENTITY-01, вопрос №68)
 
@@ -4827,7 +4827,7 @@ Frontend автоматически переподключается и посл
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
 - `docs/DATA-ARCHITECTURE.md`
 - `docs/MVP-SCOPE.md`
 
@@ -4850,7 +4850,7 @@ Frontend автоматически переподключается и посл
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
 - `docs/DATA-ARCHITECTURE.md`
 - `docs/MVP-SCOPE.md`
 
@@ -4874,7 +4874,7 @@ Frontend автоматически переподключается и посл
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
 - `docs/DATA-ARCHITECTURE.md`
 - `docs/MVP-SCOPE.md`
 
@@ -4897,7 +4897,7 @@ Frontend автоматически переподключается и посл
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
 - `docs/DATA-ARCHITECTURE.md`
 - `docs/MVP-SCOPE.md`
 
@@ -4921,7 +4921,7 @@ Frontend автоматически переподключается и посл
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
 - `docs/DATA-ARCHITECTURE.md`
 - `docs/MVP-SCOPE.md`
 

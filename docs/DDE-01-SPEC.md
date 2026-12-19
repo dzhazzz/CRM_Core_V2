@@ -1,6 +1,6 @@
 # DDE-01 — первый этап Dynamic Data Engine
 
-**Статус:** комплект DDE-01 принят владельцем к публикации 2026-12-18. DDE-01-DB и DDE-01-B06 подтвердили миграцию и контракт Backend. DDE-01-QA01 завершён с вердиктом ACCEPT на Docker Desktop Linux/AMD64. Источники: [реестр DDE-01](DECISION-REGISTER-DDE-01.md), [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md), [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md), [FIELD-01-SPEC](FIELD-01-SPEC.md).
+**Статус:** комплект DDE-01 принят владельцем к публикации 2026-12-18. DDE-01-DB и DDE-01-B06 подтвердили миграцию и контракт Backend. DDE-01-QA01 завершён с вердиктом ACCEPT на Docker Desktop Linux/AMD64. Источники: [реестр DDE-01](decision/DECISION-REGISTER-DDE-01.md), [ADR-0003](adr/ADR-0003-HYBRID-DATA-STORAGE.md), [ADR-0008](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md), [FIELD-01-SPEC](FIELD-01-SPEC.md).
 
 ## 1. PostgreSQL
 

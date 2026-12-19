@@ -21,10 +21,10 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [ADR-0008-DYNAMIC-DATA-ENGINE.md](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [ADR-0008-DYNAMIC-DATA-ENGINE.md](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
 
 ### DEC-409 — Предварительное согласование полного каталога типов полей (FIELD-01, вопрос №1)
 
@@ -45,8 +45,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-411 — Первый выпуск конструктора полей только с типом «Строка»
@@ -68,8 +68,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-412 — Переименование системных полей в первом выпуске (FIELD-01, вопрос №2)
@@ -90,8 +90,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-413 — Идентификатор и неизменяемый системный код поля (FIELD-01, вопрос №3)
@@ -112,8 +112,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-414 — Уникальность отображаемых названий полей (FIELD-01, вопрос №4)
@@ -134,8 +134,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-415 — Формирование системного кода пользовательского поля (FIELD-01, вопрос №5)
@@ -156,8 +156,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-416 — Правила отображаемых названий полей (FIELD-01, вопрос №6)
@@ -178,8 +178,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-417 — Неизменяемость типа поля (FIELD-01, вопрос №7)
@@ -200,8 +200,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-418 — Минимальный состав настроек поля «Строка» (FIELD-01, вопрос №8)
@@ -223,8 +223,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 ### DEC-419 — Необязательное пользовательское поле по умолчанию (FIELD-01, вопрос №9)
 
@@ -244,8 +244,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-420 — Применение значения по умолчанию (FIELD-01, вопрос №10)
@@ -266,8 +266,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-421 — Изменение обязательности существующего поля (FIELD-01, вопрос №11)
@@ -288,8 +288,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-422 — Удаление пользовательского поля с его значениями (FIELD-01, вопрос №12)
@@ -310,8 +310,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-423 — Повторное использование системного кода удалённого поля (FIELD-01, вопрос №13)
@@ -332,8 +332,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-424 — Критерий незаполненного значения строки (FIELD-01, вопрос №14)
@@ -354,8 +354,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-425 — Удаление крайних пробельных символов строки (FIELD-01, вопрос №15)
@@ -376,8 +376,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-426 — Однострочный и многострочный режим поля «Строка» (FIELD-01, вопрос №16)
@@ -399,8 +399,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-427 — Однострочный режим по умолчанию (FIELD-01, вопрос №17)
@@ -421,8 +421,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-428 — Изменение режима ввода существующего поля (FIELD-01, вопрос №18)
@@ -443,8 +443,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 ### DEC-429 — Права управления полями (FIELD-01, вопрос №19)
 
@@ -464,8 +464,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-430 — Технический предел длины строки (FIELD-01, вопрос №20)
@@ -486,8 +486,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-431 — Отсутствие функционального лимита количества пользовательских полей (FIELD-01, вопрос №21)
@@ -508,8 +508,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-432 — Порядок и визуальное разделение полей в конструкторе (FIELD-01, вопрос №22)
@@ -530,8 +530,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-433 — Столбцы списка полей (FIELD-01, вопрос №23)
@@ -552,8 +552,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-434 — Создание и редактирование поля в popup (FIELD-01, вопрос №24)
@@ -574,8 +574,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-435 — Удаление только из карточки пользовательского поля (FIELD-01, вопрос №25)
@@ -596,8 +596,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-436 — Поиск полей по названию и системному коду (FIELD-01, вопрос №26)
@@ -618,8 +618,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-437 — Список полей без пагинации (FIELD-01, вопрос №27)
@@ -640,8 +640,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-438 — Явное сохранение настроек поля (FIELD-01, вопрос №28)
@@ -662,8 +662,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 ### DEC-439 — Подтверждение закрытия карточки поля с несохранёнными изменениями (FIELD-01, вопрос №29)
 
@@ -683,8 +683,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-440 — Блокировка действий во время сохранения поля (FIELD-01, вопрос №30)
@@ -705,8 +705,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-441 — Сохранение открытой карточки после успешного сохранения поля (FIELD-01, вопрос №31)
@@ -727,8 +727,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-442 — Режим открытия карточки поля (FIELD-01, вопрос №32)
@@ -749,8 +749,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-443 — Отмена редактирования поля (FIELD-01, вопрос №33)
@@ -771,8 +771,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-444 — Одновременное редактирование поля несколькими администраторами (FIELD-01, вопрос №34)
@@ -793,8 +793,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-445 — Редактирование поля, удалённого другим администратором (FIELD-01, вопрос №35)
@@ -815,8 +815,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-446 — Автоматическое закрытие карточки после успешного удаления поля (FIELD-01, вопрос №36)
@@ -837,8 +837,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-447 — Обработка ошибки удаления поля (FIELD-01, вопрос №37)
@@ -859,8 +859,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-448 — Обработка ошибки загрузки списка полей (FIELD-01, вопрос №38)
@@ -881,8 +881,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 ### DEC-449 — Поиск полей на Frontend (FIELD-01, вопрос №39)
 
@@ -902,8 +902,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-450 — Выбор типа при создании поля (FIELD-01, вопрос №40)
@@ -924,8 +924,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-451 — Вкладка «Поля» в административной карточке сущности (FIELD-01, вопрос №41)
@@ -946,8 +946,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-452 — Загрузка списка при открытии вкладки «Поля» (FIELD-01, вопрос №42)
@@ -968,8 +968,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-453 — Сохранение поискового запроса внутри карточки сущности (FIELD-01, вопрос №43)
@@ -990,8 +990,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-454 — Актуализация списка без отдельной кнопки обновления (FIELD-01, вопрос №44)
@@ -1012,8 +1012,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-455 — Пустая группа пользовательских полей (FIELD-01, вопрос №45)
@@ -1034,8 +1034,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-456 — Отображение групп при поиске полей (FIELD-01, вопрос №46)
@@ -1056,8 +1056,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-457 — Отображение неизменяемых характеристик в режиме редактирования (FIELD-01, вопрос №47)
@@ -1078,8 +1078,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-458 — Обработка неопределённого результата операции с полем (FIELD-01, вопрос №48)
@@ -1100,8 +1100,8 @@
 
 **Связанные документы**
 
-- [MVP-SCOPE.md](MVP-SCOPE.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [MVP-SCOPE.md](../MVP-SCOPE.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 ### DEC-459 — Завершение функциональной проработки первого выпуска FIELD-01 (вопрос №49)
 
@@ -1121,9 +1121,9 @@
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [ADR-0008-DYNAMIC-DATA-ENGINE.md](adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [ADR-0008-DYNAMIC-DATA-ENGINE.md](../adr/ADR-0008-DYNAMIC-DATA-ENGINE.md)
 
 ### DEC-460 — Раздельные таблицы метаданных системных и пользовательских полей (FIELD-01, вопрос №50)
 
@@ -1143,9 +1143,9 @@
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [POSTGRESQL-MIGRATIONS.md](POSTGRESQL-MIGRATIONS.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [POSTGRESQL-MIGRATIONS.md](../POSTGRESQL-MIGRATIONS.md)
 
 
 ### DEC-461 — Типизированные столбцы таблицы пользовательских полей (FIELD-01, вопрос №51)
@@ -1166,9 +1166,9 @@
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [POSTGRESQL-MIGRATIONS.md](POSTGRESQL-MIGRATIONS.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [POSTGRESQL-MIGRATIONS.md](../POSTGRESQL-MIGRATIONS.md)
 
 
 ### DEC-462 — Каскадная связь пользовательского поля с сущностью (FIELD-01, вопрос №52)
@@ -1189,9 +1189,9 @@
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [POSTGRESQL-MIGRATIONS.md](POSTGRESQL-MIGRATIONS.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [POSTGRESQL-MIGRATIONS.md](../POSTGRESQL-MIGRATIONS.md)
 
 
 ### DEC-463 — Обязательность и значения по умолчанию столбцов пользовательских полей (FIELD-01, вопрос №53)
@@ -1212,9 +1212,9 @@
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [POSTGRESQL-MIGRATIONS.md](POSTGRESQL-MIGRATIONS.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [POSTGRESQL-MIGRATIONS.md](../POSTGRESQL-MIGRATIONS.md)
 
 
 ### DEC-464 — Ограничения CHECK пользовательских полей (FIELD-01, вопрос №54)
@@ -1235,9 +1235,9 @@
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [POSTGRESQL-MIGRATIONS.md](POSTGRESQL-MIGRATIONS.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [POSTGRESQL-MIGRATIONS.md](../POSTGRESQL-MIGRATIONS.md)
 
 
 ### DEC-465 — Уникальные ограничения и индекс порядка создания пользовательских полей (FIELD-01, вопрос №55)
@@ -1258,9 +1258,9 @@
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [POSTGRESQL-MIGRATIONS.md](POSTGRESQL-MIGRATIONS.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [POSTGRESQL-MIGRATIONS.md](../POSTGRESQL-MIGRATIONS.md)
 
 
 ### DEC-466 — Нормализованный ключ названия системного поля (FIELD-01, вопрос №56)
@@ -1281,9 +1281,9 @@
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [POSTGRESQL-MIGRATIONS.md](POSTGRESQL-MIGRATIONS.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [POSTGRESQL-MIGRATIONS.md](../POSTGRESQL-MIGRATIONS.md)
 
 
 ### DEC-467 — Минимальные полномочия crm_app для метаданных полей (FIELD-01, вопрос №57)
@@ -1304,9 +1304,9 @@
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [POSTGRESQL-MIGRATIONS.md](POSTGRESQL-MIGRATIONS.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [POSTGRESQL-MIGRATIONS.md](../POSTGRESQL-MIGRATIONS.md)
 
 
 ### DEC-468 — Сериализация мутаций полей на родительской сущности (FIELD-01, вопрос №58)
@@ -1327,9 +1327,9 @@
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [POSTGRESQL-MIGRATIONS.md](POSTGRESQL-MIGRATIONS.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [POSTGRESQL-MIGRATIONS.md](../POSTGRESQL-MIGRATIONS.md)
 
 
 ### DEC-469 — Миграция 000009 и сохранение существующих метаданных (FIELD-01, вопрос №59)
@@ -1350,9 +1350,9 @@
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
-- [POSTGRESQL-MIGRATIONS.md](POSTGRESQL-MIGRATIONS.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
+- [POSTGRESQL-MIGRATIONS.md](../POSTGRESQL-MIGRATIONS.md)
 
 ### DEC-470 — Вложенные маршруты Backend API полей (FIELD-01, вопрос №60)
 
@@ -1372,8 +1372,8 @@
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-471 — DTO списка полей (FIELD-01, вопрос №61)
@@ -1394,8 +1394,8 @@ GET списка возвращает HTTP 200 и объект с двумя м�
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-472 — DTO карточки поля (FIELD-01, вопрос №62)
@@ -1416,8 +1416,8 @@ GET карточки возвращает HTTP 200 с `id`, `isSystem` (boolean)
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-473 — Контракт создания пользовательского поля (FIELD-01, вопрос №63)
@@ -1438,8 +1438,8 @@ POST списка принимает объект с обязательными 
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-474 — Частичное изменение поля через PATCH (FIELD-01, вопрос №64)
@@ -1460,8 +1460,8 @@ PATCH карточки принимает непустой объект толь
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-475 — Контракт удаления пользовательского поля (FIELD-01, вопрос №65)
@@ -1482,8 +1482,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-476 — Транспортные ограничения HTTP для FIELD-01 (FIELD-01, вопрос №66)
@@ -1504,8 +1504,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-477 — Нормализация и валидация значения по умолчанию строки (FIELD-01, вопрос №67)
@@ -1526,8 +1526,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-478 — Коды ошибок Backend API FIELD-01 (FIELD-01, вопрос №68)
@@ -1548,8 +1548,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-479 — Ручная проверка неопределённого результата мутации через GET (FIELD-01, вопрос №69)
@@ -1570,8 +1570,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 ### DEC-480 — Дедлайны операций Backend FIELD-01 (FIELD-01, вопрос №70)
 
@@ -1591,8 +1591,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-481 — Технический предел размера списка полей (FIELD-01, вопрос №71)
@@ -1613,8 +1613,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-482 — Согласованный снимок при чтении списка полей (FIELD-01, вопрос №72)
@@ -1635,8 +1635,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-483 — Неизменяемая обязательность системных полей (FIELD-01, вопрос №73)
@@ -1657,8 +1657,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-484 — Единые правила специальных символов переноса строк (FIELD-01, вопрос №74)
@@ -1679,8 +1679,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-485 — Точный расчёт размера ответа при мутациях полей (FIELD-01, вопрос №75)
@@ -1701,8 +1701,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-486 — Совместимость действующего контракта ENTITY-01 (FIELD-01, вопрос №76)
@@ -1723,8 +1723,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-487 — Уникальность UUID полей в пределах сущности (FIELD-01, вопрос №77)
@@ -1745,8 +1745,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-488 — Атомарное изменение режима строки и значения по умолчанию (FIELD-01, вопрос №78)
@@ -1767,8 +1767,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [DATA-ARCHITECTURE.md](DATA-ARCHITECTURE.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [DATA-ARCHITECTURE.md](../DATA-ARCHITECTURE.md)
 
 
 ### DEC-489 — Разделение вкладок Настройки и Поля в карточке сущности (FIELD-01, вопрос №79)
@@ -1789,8 +1789,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [ui/DESIGN-SYSTEM.md](ui/DESIGN-SYSTEM.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [ui/DESIGN-SYSTEM.md](../ui/DESIGN-SYSTEM.md)
 
 ### DEC-490 — Переключение вкладок при редактировании настроек сущности (FIELD-01, вопрос №80)
 
@@ -1810,8 +1810,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [FIELD-01-SPEC.md](FIELD-01-SPEC.md)
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
+- [FIELD-01-SPEC.md](../FIELD-01-SPEC.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
 
 
 ### DEC-491 — Вкладка по умолчанию в карточке сущности (FIELD-01, вопрос №81)
@@ -1832,8 +1832,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [FIELD-01-SPEC.md](FIELD-01-SPEC.md)
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
+- [FIELD-01-SPEC.md](../FIELD-01-SPEC.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
 
 
 ### DEC-492 — Отображение ошибок в карточке поля (FIELD-01, вопрос №83)
@@ -1854,8 +1854,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [FIELD-01-SPEC.md](FIELD-01-SPEC.md)
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
+- [FIELD-01-SPEC.md](../FIELD-01-SPEC.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
 
 
 ### DEC-493 — Ввод значения по умолчанию в зависимости от режима (FIELD-01, вопрос №84)
@@ -1876,8 +1876,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [FIELD-01-SPEC.md](FIELD-01-SPEC.md)
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
+- [FIELD-01-SPEC.md](../FIELD-01-SPEC.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
 
 
 ### DEC-494 — Unicode-поиск полей на Frontend (FIELD-01, вопрос №85)
@@ -1898,8 +1898,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [FIELD-01-SPEC.md](FIELD-01-SPEC.md)
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
+- [FIELD-01-SPEC.md](../FIELD-01-SPEC.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
 
 
 ### DEC-495 — Защита интерфейса от устаревших HTTP-ответов (FIELD-01, вопрос №86)
@@ -1920,8 +1920,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [FIELD-01-SPEC.md](FIELD-01-SPEC.md)
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
+- [FIELD-01-SPEC.md](../FIELD-01-SPEC.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
 
 
 ### DEC-496 — Последовательная реализация и приёмка FIELD-01 (FIELD-01, вопрос №87)
@@ -1942,8 +1942,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [FIELD-01-SPEC.md](FIELD-01-SPEC.md)
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
+- [FIELD-01-SPEC.md](../FIELD-01-SPEC.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
 
 
 ### DEC-497 — Единые критерии приёмки FIELD-01 (FIELD-01, вопрос №88)
@@ -1964,8 +1964,8 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [FIELD-01-SPEC.md](FIELD-01-SPEC.md)
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
+- [FIELD-01-SPEC.md](../FIELD-01-SPEC.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
 
 ### DEC-498 — Окончательная приёмка первого выпуска FIELD-01 и разрешение публикации
 
@@ -1990,7 +1990,7 @@ DELETE карточки не принимает тело и дополнител
 
 **Связанные документы**
 
-- [FIELD-01-SPEC.md](FIELD-01-SPEC.md)
-- [ENTITY-01-SPEC.md](ENTITY-01-SPEC.md)
-- [POSTGRESQL-MIGRATIONS.md](POSTGRESQL-MIGRATIONS.md)
-- [deploy/README.md](../deploy/README.md)
+- [FIELD-01-SPEC.md](../FIELD-01-SPEC.md)
+- [ENTITY-01-SPEC.md](../ENTITY-01-SPEC.md)
+- [POSTGRESQL-MIGRATIONS.md](../POSTGRESQL-MIGRATIONS.md)
+- [deploy/README.md](../../deploy/README.md)
